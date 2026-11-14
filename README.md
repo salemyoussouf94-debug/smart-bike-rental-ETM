@@ -20,14 +20,15 @@ Actual contributions are recorded through commits and pull requests.
 |---|---|---|
 | Youssef Salem | 19003975 | Team leader, repository, README, integration, and submission |
 | Moaz Mohamed | 19002962 | User accounts and related sample data |
-| Mohamed Sherif | 19002916 | Chat tables and related sample data |
+| Mohamed Sherif | 19002916 | ERD review, relationships, and comparison with SQL |
 | Youssef Barakat | 19002937 | Database testing and verification |
 | Amr Darwish | 19007143 | Bikes and related sample data |
-| Yassin Mohamed | 19002454 | ERD review, relationships, and comparison with SQL |
+| Yassin Mohamed | 19002454 | Chat tables and related sample data |
 | Omay Hisham | 19005847 | Reports, maintenance, and related sample data |
 | Omar Elgammal | 19001272 | Wallets, tariffs, charges, penalties, transactions, and financial sample data |
 | Abdelaziz Elshimy | 19008381 | Stations, bike movements, supply targets, and related sample data |
 | Ahmed Dorgham | 19007813 | Rentals and related sample data |
+
 
 ## ERD
 
