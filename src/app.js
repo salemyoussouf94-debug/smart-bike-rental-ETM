@@ -4,6 +4,7 @@ const authRoutes = require('./routes/auth.routes');
 const usersRoutes = require('./routes/users.routes');
 const stationsRoutes = require('./routes/stations.routes');
 const bikesRoutes = require('./routes/bikes.routes');
+const rentalsRoutes = require('./routes/rentals.routes');
 
 const errorHandler = require('./middleware/errorHandler');
 
@@ -22,6 +23,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/stations', stationsRoutes);
 app.use('/api/bikes', bikesRoutes);
+app.use('/api/rentals', rentalsRoutes);
 
 app.use((req, res) => {
   return res.status(404).json({

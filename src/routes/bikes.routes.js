@@ -1,12 +1,13 @@
 const express = require('express');
 
 const bikesController = require('../controllers/bikes.controller');
+const rentalsController = require('../controllers/rentals.controller');
 const { authenticate, authorize } = require('../middleware/auth');
 const deviceAuth = require('../middleware/deviceAuth');
 
 const router = express.Router();
 
-// Device endpoints use the device key.
+// Device endpoints require a device key.
 router.get(
   '/:id/lock-status',
   deviceAuth,
@@ -19,7 +20,7 @@ router.post(
   bikesController.updateBikeLocation
 );
 
-// The endpoints below require a user JWT.
+// All routes below require a user JWT.
 router.use(authenticate);
 
 router.get('/', bikesController.listBikes);
@@ -29,6 +30,14 @@ router.get(
   bikesController.getBikeLocation
 );
 
+// Riders can unlock a bike and start a rental.
+router.post(
+  '/:id/unlock',
+  authorize('rider'),
+  rentalsController.unlockBike
+);
+
+// Admins can create bikes and update their status.
 router.post(
   '/',
   authorize('admin'),
