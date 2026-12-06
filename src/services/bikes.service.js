@@ -214,8 +214,39 @@ async function updateBikeStatus(bikeId, input) {
   }
 }
 
+async function getLockStatus(bikeId) {
+  if (
+    typeof bikeId !== 'string' ||
+    !/^[1-9]\d*$/.test(bikeId) ||
+    Number(bikeId) > 2147483647
+  ) {
+    throw httpError(400, 'Invalid bike ID');
+  }
+
+  const result = await pool.query(
+    `SELECT bike_id, is_locked, status
+     FROM bikes
+     WHERE bike_id = $1`,
+    [Number(bikeId)]
+  );
+
+  if (result.rowCount === 0) {
+    throw httpError(404, 'Bike not found');
+  }
+
+  const bike = result.rows[0];
+
+  return {
+    bike_id: bike.bike_id,
+    is_locked: bike.is_locked,
+    lock_state: bike.is_locked ? 'locked' : 'unlocked',
+    status: bike.status
+  };
+}
+
 module.exports = {
   listBikes,
   createBike,
-  updateBikeStatus
+  updateBikeStatus,
+  getLockStatus
 };
