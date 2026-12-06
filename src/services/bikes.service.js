@@ -244,9 +244,84 @@ async function getLockStatus(bikeId) {
   };
 }
 
+async function updateBikeLocation(bikeId, input) {
+  if (
+    typeof bikeId !== 'string' ||
+    !/^[1-9]\d*$/.test(bikeId) ||
+    Number(bikeId) > 2147483647
+  ) {
+    throw httpError(400, 'Invalid bike ID');
+  }
+
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw httpError(400, 'A JSON object is required');
+  }
+
+  const { latitude, longitude } = input;
+
+  if (
+    typeof latitude !== 'number' ||
+    !Number.isFinite(latitude) ||
+    latitude < -90 ||
+    latitude > 90
+  ) {
+    throw httpError(400, 'Latitude must be a number between -90 and 90');
+  }
+
+  if (
+    typeof longitude !== 'number' ||
+    !Number.isFinite(longitude) ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    throw httpError(400, 'Longitude must be a number between -180 and 180');
+  }
+
+  const result = await pool.query(
+    `UPDATE bikes
+     SET latitude = $1,
+         longitude = $2,
+         location_updated_at = NOW()
+     WHERE bike_id = $3
+     RETURNING bike_id, latitude, longitude, location_updated_at`,
+    [latitude, longitude, Number(bikeId)]
+  );
+
+  if (result.rowCount === 0) {
+    throw httpError(404, 'Bike not found');
+  }
+
+  return result.rows[0];
+}
+
+async function getBikeLocation(bikeId) {
+  if (
+    typeof bikeId !== 'string' ||
+    !/^[1-9]\d*$/.test(bikeId) ||
+    Number(bikeId) > 2147483647
+  ) {
+    throw httpError(400, 'Invalid bike ID');
+  }
+
+  const result = await pool.query(
+    `SELECT bike_id, latitude, longitude, location_updated_at
+     FROM bikes
+     WHERE bike_id = $1`,
+    [Number(bikeId)]
+  );
+
+  if (result.rowCount === 0) {
+    throw httpError(404, 'Bike not found');
+  }
+
+  return result.rows[0];
+}
+
 module.exports = {
   listBikes,
   createBike,
   updateBikeStatus,
-  getLockStatus
+  getLockStatus,
+  updateBikeLocation,
+  getBikeLocation
 };
