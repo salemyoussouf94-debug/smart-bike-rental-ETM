@@ -24,6 +24,16 @@ async function updateBikeStatus(req, res, next) {
       req.params.id,
       req.body
     );
+
+    return res.status(200).json({ bike });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+async function getLockStatus(req, res, next) {
+  try {
+    const bike = await bikesService.getLockStatus(req.params.id);
     return res.status(200).json({ bike });
   } catch (error) {
     return next(error);
@@ -33,5 +43,6 @@ async function updateBikeStatus(req, res, next) {
 module.exports = {
   listBikes,
   createBike,
-  updateBikeStatus
+  updateBikeStatus,
+  getLockStatus
 };
