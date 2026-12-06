@@ -1,5 +1,7 @@
 const pool = require('../config/db');
 const httpError = require('../utils/httpError');
+const { settleRentalCharge } = require('./billing.service');
+const { estimateRideMetrics } = require('../utils/rideMetrics');
 
 function validateId(value, label) {
   if (
@@ -33,7 +35,7 @@ async function unlockBike(userId, bikeId, input) {
   try {
     await client.query('BEGIN');
 
-    // Serialize rental starts and endings for the same rider.
+    // Serialize rental operations for the same rider.
     const userResult = await client.query(
       `SELECT user_id, role
        FROM users
@@ -50,7 +52,7 @@ async function unlockBike(userId, bikeId, input) {
       throw httpError(403, 'Only riders can unlock bikes');
     }
 
-    // Prevent concurrent requests from unlocking the same bike.
+    // Prevent concurrent unlocks of the same bike.
     const bikeResult = await client.query(
       `SELECT bike_id, qr_code, status, is_locked, station_id
        FROM bikes
@@ -79,7 +81,10 @@ async function unlockBike(userId, bikeId, input) {
     );
 
     if (activeResult.rowCount > 0) {
-      throw httpError(409, 'Rider or bike already has an active rental');
+      throw httpError(
+        409,
+        'Rider or bike already has an active rental'
+      );
     }
 
     if (
@@ -104,8 +109,10 @@ async function unlockBike(userId, bikeId, input) {
     }
 
     const rentalResult = await client.query(
-      `INSERT INTO rentals
-         (user_id, bike_id, start_station_id, started_at, status)
+      `INSERT INTO rentals (
+         user_id, bike_id, start_station_id,
+         started_at, status
+       )
        VALUES ($1, $2, $3, clock_timestamp(), 'active')
        RETURNING rental_id, user_id, bike_id,
                  start_station_id, end_station_id,
@@ -133,7 +140,10 @@ async function unlockBike(userId, bikeId, input) {
     await client.query('ROLLBACK');
 
     if (error.code === '23505') {
-      throw httpError(409, 'Rider or bike already has an active rental');
+      throw httpError(
+        409,
+        'Rider or bike already has an active rental'
+      );
     }
 
     throw error;
@@ -178,7 +188,10 @@ async function endRental(userId, rentalId, input) {
     end_station_id <= 0 ||
     end_station_id > 2147483647
   ) {
-    throw httpError(400, 'End station ID must be a positive 32-bit integer');
+    throw httpError(
+      400,
+      'End station ID must be a positive 32-bit integer'
+    );
   }
 
   const client = await pool.connect();
@@ -188,7 +201,8 @@ async function endRental(userId, rentalId, input) {
 
     // Match the rider-first locking order used by unlockBike.
     const userResult = await client.query(
-      `SELECT user_id, role
+      `SELECT user_id, role, giu_affiliation,
+              student_discount_verified
        FROM users
        WHERE user_id = $1
        FOR UPDATE`,
@@ -199,7 +213,9 @@ async function endRental(userId, rentalId, input) {
       throw httpError(404, 'User not found');
     }
 
-    if (userResult.rows[0].role !== 'rider') {
+    const user = userResult.rows[0];
+
+    if (user.role !== 'rider') {
       throw httpError(403, 'Only riders can end rentals');
     }
 
@@ -221,6 +237,7 @@ async function endRental(userId, rentalId, input) {
       throw httpError(409, 'Rental is already completed');
     }
 
+    // Wait for any earlier GPS update to finish.
     const bikeResult = await client.query(
       `SELECT bike_id, status
        FROM bikes
@@ -261,18 +278,41 @@ async function endRental(userId, rentalId, input) {
       throw httpError(409, 'Return station is full');
     }
 
+    // Read the latest accumulated distance while holding the bike lock.
+    const distanceResult = await client.query(
+      `SELECT distance_km
+       FROM rentals
+       WHERE rental_id = $1`,
+      [id]
+    );
+
+    const metrics = estimateRideMetrics(
+      Number(distanceResult.rows[0].distance_km)
+    );
+
     const completedResult = await client.query(
       `UPDATE rentals
        SET end_station_id = $1,
            ended_at = clock_timestamp(),
-           status = 'completed'
+           status = 'completed',
+           distance_km = $4,
+           co2_saved_g = $5,
+           calories_burned = $6
        WHERE rental_id = $2
          AND user_id = $3
          AND status = 'active'
        RETURNING rental_id, user_id, bike_id,
                  start_station_id, end_station_id,
-                 started_at, ended_at, status`,
-      [end_station_id, id, userId]
+                 started_at, ended_at, status,
+                 distance_km, co2_saved_g, calories_burned`,
+      [
+        end_station_id,
+        id,
+        userId,
+        metrics.distance_km,
+        metrics.co2_saved_g,
+        metrics.calories_burned
+      ]
     );
 
     if (completedResult.rowCount === 0) {
@@ -297,11 +337,19 @@ async function endRental(userId, rentalId, input) {
       ]
     );
 
+    // Rental completion, metrics, charge and payment commit together.
+    const billing = await settleRentalCharge(
+      client,
+      completedResult.rows[0],
+      user
+    );
+
     await client.query('COMMIT');
 
     return {
       rental: completedResult.rows[0],
-      bike: updatedBikeResult.rows[0]
+      bike: updatedBikeResult.rows[0],
+      billing
     };
   } catch (error) {
     await client.query('ROLLBACK');

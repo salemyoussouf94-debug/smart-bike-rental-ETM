@@ -1,7 +1,21 @@
 const crypto = require('crypto');
 const QRCode = require('qrcode');
+
 const pool = require('../config/db');
 const httpError = require('../utils/httpError');
+const { distanceKm } = require('../utils/rideMetrics');
+
+function validateBikeId(bikeId) {
+  if (
+    typeof bikeId !== 'string' ||
+    !/^[1-9]\d*$/.test(bikeId) ||
+    Number(bikeId) > 2147483647
+  ) {
+    throw httpError(400, 'Invalid bike ID');
+  }
+
+  return Number(bikeId);
+}
 
 async function listBikes(filters = {}) {
   const { status, station_id } = filters;
@@ -23,7 +37,10 @@ async function listBikes(filters = {}) {
       !/^[1-9]\d*$/.test(station_id) ||
       Number(station_id) > 2147483647
     ) {
-      throw httpError(400, 'Station ID must be a positive 32-bit integer');
+      throw httpError(
+        400,
+        'Station ID must be a positive 32-bit integer'
+      );
     }
 
     values.push(Number(station_id));
@@ -60,7 +77,10 @@ async function createBike(input) {
     station_id <= 0 ||
     station_id > 2147483647
   ) {
-    throw httpError(400, 'Station ID must be a positive 32-bit integer');
+    throw httpError(
+      400,
+      'Station ID must be a positive 32-bit integer'
+    );
   }
 
   const qrPayload = crypto.randomUUID();
@@ -96,9 +116,10 @@ async function createBike(input) {
     }
 
     const result = await client.query(
-      `INSERT INTO bikes
-         (qr_code, status, is_locked, station_id,
-          latitude, longitude, location_updated_at)
+      `INSERT INTO bikes (
+         qr_code, status, is_locked, station_id,
+         latitude, longitude, location_updated_at
+       )
        VALUES ($1, 'available', TRUE, $2, $3, $4, NOW())
        RETURNING bike_id, status, is_locked, station_id,
                  latitude, longitude, location_updated_at`,
@@ -126,20 +147,15 @@ async function createBike(input) {
 }
 
 async function updateBikeStatus(bikeId, input) {
-  if (
-    typeof bikeId !== 'string' ||
-    !/^[1-9]\d*$/.test(bikeId) ||
-    Number(bikeId) > 2147483647
-  ) {
-    throw httpError(400, 'Invalid bike ID');
+  const id = validateBikeId(bikeId);
+
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw httpError(400, 'A JSON object is required');
   }
 
-  if (
-    !input ||
-    typeof input !== 'object' ||
-    Array.isArray(input) ||
-    !['available', 'maintenance'].includes(input.status)
-  ) {
+  const { status } = input;
+
+  if (!['available', 'maintenance'].includes(status)) {
     throw httpError(400, 'Status must be available or maintenance');
   }
 
@@ -153,7 +169,7 @@ async function updateBikeStatus(bikeId, input) {
        FROM bikes
        WHERE bike_id = $1
        FOR UPDATE`,
-      [Number(bikeId)]
+      [id]
     );
 
     if (bikeResult.rowCount === 0) {
@@ -162,49 +178,61 @@ async function updateBikeStatus(bikeId, input) {
 
     const bike = bikeResult.rows[0];
 
-    const activeRental = await client.query(
+    const activeRentalResult = await client.query(
       `SELECT rental_id
        FROM rentals
-       WHERE bike_id = $1 AND status = 'active'`,
-      [Number(bikeId)]
+       WHERE bike_id = $1
+         AND status = 'active'
+       LIMIT 1`,
+      [id]
     );
 
-    if (bike.status === 'in_use' || activeRental.rowCount > 0) {
-      throw httpError(409, 'Cannot change status during an active rental');
+    if (
+      bike.status === 'in_use' ||
+      activeRentalResult.rowCount > 0
+    ) {
+      throw httpError(
+        409,
+        'Cannot change the status of a bike with an active rental'
+      );
     }
 
-    if (input.status === 'available') {
+    if (status === 'available') {
       if (bike.station_id === null) {
         throw httpError(
           409,
-          'An available bike must be assigned to a station'
+          'Bike must be assigned to a station before becoming available'
         );
       }
 
-      const maintenance = await client.query(
+      const maintenanceResult = await client.query(
         `SELECT 1
          FROM maintenance_records
-         WHERE bike_id = $1 AND completed_at IS NULL`,
-        [Number(bikeId)]
+         WHERE bike_id = $1
+           AND completed_at IS NULL
+         LIMIT 1`,
+        [id]
       );
 
-      if (maintenance.rowCount > 0) {
+      if (maintenanceResult.rowCount > 0) {
         throw httpError(
           409,
-          'Complete the open maintenance record first'
+          'Bike has an open maintenance record'
         );
       }
     }
 
     const result = await client.query(
       `UPDATE bikes
-       SET status = $2, is_locked = TRUE
-       WHERE bike_id = $1
+       SET status = $1,
+           is_locked = TRUE
+       WHERE bike_id = $2
        RETURNING bike_id, status, is_locked, station_id`,
-      [Number(bikeId), input.status]
+      [status, id]
     );
 
     await client.query('COMMIT');
+
     return result.rows[0];
   } catch (error) {
     await client.query('ROLLBACK');
@@ -215,19 +243,13 @@ async function updateBikeStatus(bikeId, input) {
 }
 
 async function getLockStatus(bikeId) {
-  if (
-    typeof bikeId !== 'string' ||
-    !/^[1-9]\d*$/.test(bikeId) ||
-    Number(bikeId) > 2147483647
-  ) {
-    throw httpError(400, 'Invalid bike ID');
-  }
+  const id = validateBikeId(bikeId);
 
   const result = await pool.query(
     `SELECT bike_id, is_locked, status
      FROM bikes
      WHERE bike_id = $1`,
-    [Number(bikeId)]
+    [id]
   );
 
   if (result.rowCount === 0) {
@@ -245,13 +267,7 @@ async function getLockStatus(bikeId) {
 }
 
 async function updateBikeLocation(bikeId, input) {
-  if (
-    typeof bikeId !== 'string' ||
-    !/^[1-9]\d*$/.test(bikeId) ||
-    Number(bikeId) > 2147483647
-  ) {
-    throw httpError(400, 'Invalid bike ID');
-  }
+  const id = validateBikeId(bikeId);
 
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw httpError(400, 'A JSON object is required');
@@ -265,7 +281,10 @@ async function updateBikeLocation(bikeId, input) {
     latitude < -90 ||
     latitude > 90
   ) {
-    throw httpError(400, 'Latitude must be a number between -90 and 90');
+    throw httpError(
+      400,
+      'Latitude must be a number between -90 and 90'
+    );
   }
 
   if (
@@ -274,40 +293,78 @@ async function updateBikeLocation(bikeId, input) {
     longitude < -180 ||
     longitude > 180
   ) {
-    throw httpError(400, 'Longitude must be a number between -180 and 180');
+    throw httpError(
+      400,
+      'Longitude must be a number between -180 and 180'
+    );
   }
 
-  const result = await pool.query(
-    `UPDATE bikes
-     SET latitude = $1,
-         longitude = $2,
-         location_updated_at = NOW()
-     WHERE bike_id = $3
-     RETURNING bike_id, latitude, longitude, location_updated_at`,
-    [latitude, longitude, Number(bikeId)]
-  );
+  const client = await pool.connect();
 
-  if (result.rowCount === 0) {
-    throw httpError(404, 'Bike not found');
+  try {
+    await client.query('BEGIN');
+
+    // Serialize GPS updates with rental start/end operations.
+    const bikeResult = await client.query(
+      `SELECT bike_id, latitude, longitude
+       FROM bikes
+       WHERE bike_id = $1
+       FOR UPDATE`,
+      [id]
+    );
+
+    if (bikeResult.rowCount === 0) {
+      throw httpError(404, 'Bike not found');
+    }
+
+    const previousLocation = bikeResult.rows[0];
+
+    const segmentDistance = distanceKm(
+      previousLocation.latitude,
+      previousLocation.longitude,
+      latitude,
+      longitude
+    );
+
+    // Only active rentals accumulate distance.
+    await client.query(
+      `UPDATE rentals
+       SET distance_km = distance_km + $1::numeric
+       WHERE bike_id = $2
+         AND status = 'active'`,
+      [segmentDistance, id]
+    );
+
+    const result = await client.query(
+      `UPDATE bikes
+       SET latitude = $1,
+           longitude = $2,
+           location_updated_at = clock_timestamp()
+       WHERE bike_id = $3
+       RETURNING bike_id, latitude, longitude,
+                 location_updated_at`,
+      [latitude, longitude, id]
+    );
+
+    await client.query('COMMIT');
+
+    return result.rows[0];
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
   }
-
-  return result.rows[0];
 }
 
 async function getBikeLocation(bikeId) {
-  if (
-    typeof bikeId !== 'string' ||
-    !/^[1-9]\d*$/.test(bikeId) ||
-    Number(bikeId) > 2147483647
-  ) {
-    throw httpError(400, 'Invalid bike ID');
-  }
+  const id = validateBikeId(bikeId);
 
   const result = await pool.query(
     `SELECT bike_id, latitude, longitude, location_updated_at
      FROM bikes
      WHERE bike_id = $1`,
-    [Number(bikeId)]
+    [id]
   );
 
   if (result.rowCount === 0) {
