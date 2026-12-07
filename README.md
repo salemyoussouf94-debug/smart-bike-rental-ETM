@@ -1,44 +1,309 @@
 # Smart Bike Rental App — ETM
 
-Software Engineering — GIU Cairo  
-Milestone 2: Database Design and Implementation
+Software Engineering — GIU Cairo
+
+- Milestone 2: Database Design and Implementation
+- Milestone 3: Backend API and Testing
 
 ## Overview
 
-A PostgreSQL database design for a smart bike rental service.
-The design is based on the final Milestone 1 backlog.
+A smart bike rental backend built with Node.js, Express,
+and PostgreSQL.
 
-This milestone includes data modelling, an ERD, SQL schema,
-sample data, and database verification.
+The project includes database design, authentication,
+station and bike management, QR-based rental operations,
+device simulation, location updates, billing, wallets,
+problem reports, and administration statistics.
+
+Requirements are based on the final Milestone 1 backlog.
+Some business rules use documented demonstration assumptions.
 
 ## Team
 
-The responsibilities below describe the planned task allocation.
-Actual contributions are recorded through commits and pull requests.
+Responsibilities describe the assigned modules.
+Contributions and reviews are recorded through commits
+and pull requests.
 
-| Name | Student ID | Assigned responsibility |
+| Name | Student ID | Milestone 3 responsibility |
 |---|---|---|
-| Youssef Salem | 19003975 | Team leader, repository, README, integration, and submission |
-| Moaz Mohamed | 19002962 | User accounts and related sample data |
-| Mohamed Sherif | 19002916 | ERD review, relationships, and comparison with SQL |
-| Youssef Barakat | 19002937 | Database testing and verification |
-| Amr Darwish | 19007143 | Bikes and related sample data |
-| Yassin Mohamed | 19002454 | Chat tables and related sample data |
-| Omay Hisham | 19005847 | Reports, maintenance, and related sample data |
-| Omar Elgammal | 19001272 | Wallets, tariffs, charges, penalties, transactions, and financial sample data |
-| Abdelaziz Elshimy | 19008381 | Stations, bike movements, supply targets, and related sample data |
-| Ahmed Dorgham | 19007813 | Rentals and related sample data |
+| Youssef Salem | 19003975 | Team leadership, integration, README, review, and submission |
+| Moaz Mohamed | 19002962 | Authentication and user profiles |
+| Mohamed Sherif | 19002916 | Bike location updates and retrieval |
+| Youssef Barakat | 19002937 | Postman testing and verification evidence |
+| Amr Darwish | 19007143 | Bike management, QR generation, and status |
+| Yassin Mohamed | 19002454 | Device authentication, lock status, and device simulator |
+| Omay Hisham | 19005847 | Problem reports and administration statistics |
+| Omar Elgammal | 19001272 | Billing, wallets, student discount, and ride metrics |
+| Abdelaziz Elshimy | 19008381 | Station management and availability |
+| Ahmed Dorgham | 19007813 | Rental start, completion, and history |
 
+## Technology
+
+- Node.js and Express
+- PostgreSQL 18
+- pgAdmin 4
+- JWT authentication
+- bcrypt password hashing
+- QR code generation
+- Postman Desktop
+- GitHub branches and pull requests
+
+## Project Structure
+
+- src/controllers — HTTP request and response handling
+- src/services — business rules and database operations
+- src/routes — endpoint definitions
+- src/middleware — authentication and error handling
+- src/utils — shared utilities and ride calculations
+- schema — database creation, sample data, and migration
+- scripts — device simulator
+- docs — API documentation, ERD, and testing evidence
+- postman/collections — exported API test collection
+
+## Database Setup
+
+Create an empty PostgreSQL database named
+smart_bike_rental.
+
+Run these scripts in numeric order using the pgAdmin
+Query Tool:
+
+1. schema/01_create_tables.sql
+2. schema/03_seed_data.sql
+3. schema/04_milestone3_updates.sql
+
+The first script creates tables, constraints, and indexes.
+The second inserts fictional sample data.
+The third adds the Milestone 3 user and rental fields.
+
+Run each script once for a new database. For an existing
+Milestone 2 database, apply only the Milestone 3 migration
+if it has not already been applied.
+
+Do not rerun creation or seed scripts against a populated
+database.
+
+Seed password placeholders are not usable login hashes.
+Create a rider through POST /api/auth/register.
+An administrator must be provisioned separately by a
+trusted database operator; public registration must not
+grant the Admin role.
+
+The Postman collection expects existing test accounts:
+
+- rider.m3@example.com
+- admin.m3@example.com
+
+Use dedicated demonstration accounts. Login request
+bodies must match the accounts configured locally.
+
+## Backend Setup
+
+Install dependencies from the repository root:
+
+    npm install
+
+Copy .env.example to .env and configure:
+
+    PORT=3001
+    DATABASE_URL=postgres://postgres:YOUR_PASSWORD@localhost:5432/smart_bike_rental
+    JWT_SECRET=REPLACE_WITH_A_LONG_RANDOM_SECRET
+    DEVICE_KEY=REPLACE_WITH_A_RANDOM_DEVICE_SECRET
+    RENTAL_TARIFF_ID=1
+    CO2_SAVED_G_PER_KM=120
+    CALORIES_PER_KM=40
+    ENABLE_DEMO_TOP_UP=false
+
+RENTAL_TARIFF_ID must reference an existing tariff.
+The seed tariffs are fictional demonstration rates.
+
+Start the development server:
+
+    npm run dev
+
+For Windows PowerShell installations that block npm.ps1:
+
+    npm.cmd run dev
+
+Start without the development watcher:
+
+    npm start
+
+Default local base URL:
+
+    http://localhost:3001
+
+Keep the server running while using Postman or the
+device simulator.
+
+Passwords, connection credentials, JWT secrets, and
+device keys must not be committed.
+
+## Authentication
+
+Rider and Admin API routes use Bearer JWT authentication.
+Permissions are checked on the server.
+
+Device routes use the x-device-key header with the
+configured DEVICE_KEY.
+
+Public registration creates rider accounts.
+Passwords are hashed with bcrypt.
+
+## Main API Endpoints
+
+Paths below are relative to the base URL.
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| POST | /api/auth/register | Public | Register a rider |
+| POST | /api/auth/login | Public | Obtain a JWT |
+| GET | /api/users/me | JWT | View own profile |
+| PATCH | /api/users/me | JWT | Update full name or phone |
+| GET | /api/users/me/stats | JWT | View own ride totals |
+| GET | /api/stations | JWT | List station availability |
+| POST | /api/stations | Admin | Create a station |
+| GET | /api/bikes | JWT | List and filter bikes |
+| POST | /api/bikes | Admin | Create a bike and QR |
+| PATCH | /api/bikes/:id/status | Admin | Change available/maintenance status |
+| GET | /api/bikes/:id/lock-status | Device key | Read lock state |
+| POST | /api/bikes/:id/location | Device key | Update location |
+| GET | /api/bikes/:id/location | JWT | Read latest location |
+| POST | /api/bikes/:id/unlock | Rider | Start a rental using a QR payload |
+| POST | /api/rentals/:id/end | Rider | Complete own rental |
+| GET | /api/rentals/history | Rider | View own rental history |
+| GET | /api/wallets/me | Rider | View balance and unpaid charges |
+| POST | /api/wallets/me/charges/:id/pay | Rider | Pay an unpaid charge |
+| POST | /api/wallets/me/demo-top-up | Rider | Add demonstration funds when enabled |
+| POST | /api/reports | Rider | Submit a problem report |
+| GET | /api/reports | Admin | List and filter reports |
+| GET | /api/admin/stats | Admin | View service totals |
+
+## Rental and Billing Behaviour
+
+Starting a rental checks the rider, QR payload, bike
+availability, maintenance records, and existing active
+rentals.
+
+Rental creation and bike state changes occur within
+a database transaction.
+
+Completing a rental checks ownership, active status,
+the return station, and available capacity.
+
+Completion records the return, locks the simulated bike,
+calculates billing, and attempts wallet payment within
+the same transaction.
+
+Demonstration billing uses:
+
+- The configured tariff's rate and billing unit
+- Round-up billing
+- A 10% discount for a student whose verification flag
+  is enabled
+
+If the wallet has insufficient funds, the rental can
+complete and the charge remains unpaid.
+
+An unpaid charge can be settled later.
+Repeated successful payment of the same charge is rejected.
+
+Demo top-up is disabled by default. Enable it locally with
+ENABLE_DEMO_TOP_UP=true for demonstration testing.
+It is not a real payment gateway, and repeated top-up
+requests add funds again.
+
+## Location and Ride Metrics
+
+Authenticated devices submit bike coordinates.
+Location updates accumulate distance for an active rental.
+
+Completed rentals store:
+
+- distance_km
+- co2_saved_g
+- calories_burned
+
+The default factors of 120 grams of CO2 and 40 calories
+per kilometre are demonstration estimates, not approved
+scientific values or measured health results.
+
+Distance depends on received coordinate samples.
+Sparse samples, noise, and numeric rounding affect accuracy.
+
+## Device Simulator
+
+Run the simulator with a bike ID:
+
+    node scripts/device-client.js 11
+
+Replace 11 with the bike being demonstrated.
+
+The simulator uses DEVICE_KEY and polls the lock-status
+endpoint. It prints simulated lock and unlock actions.
+
+This demonstrates software state changes; it does not
+verify a physical lock or physical unlock acknowledgement.
+
+## API Documentation
+
+- [User API](docs/users-api.md)
+- [Station API](docs/stations-api.md)
+- [Bike API](docs/bikes-api.md)
+- [Device API](docs/device-api.md)
+- [Location API](docs/location-api.md)
+- [Rental API](docs/rentals-api.md)
+- [Billing and wallet API](docs/billing-api.md)
+- [Reports and administration API](docs/reports-admin-api.md)
+
+## Postman Tests
+
+[Download the collection](postman/collections/smart-bike-rental-m3.postman_collection.json)
+
+[Testing instructions and evidence](docs/testing/README.md)
+
+Import the JSON collection into Postman Desktop.
+
+Run folders 01–06 in order with one iteration.
+The server and database must be running.
+
+Supply deviceKey locally to enable device checks.
+Enable runDemoTopUp only when intentionally testing the
+demo top-up endpoint and when the server enables it.
+
+Recorded local run:
+
+- 61 assertions passed
+- 0 failed assertions
+- 0 runtime errors
+
+Conditional charge-payment requests did not execute in
+that run because the main rider had no outstanding charge.
+
+A separate manual scenario verified:
+
+- Rental completion with an empty wallet
+- An unpaid charge
+- Demo wallet top-up
+- Successful charge payment
+- Duplicate-payment rejection
+
+The manual scenario used fixed test IDs and is documented
+separately. It is not included in the exported 39-request
+collection.
+
+These results verify the recorded scenarios, not every
+possible input or concurrent execution.
 
 ## ERD
 
-Editable diagram: [erd.drawio](docs/erd.drawio)
+[Editable diagram](docs/erd.drawio)
 
 ![ERD](docs/erd.png)
 
-The ERD contains 15 entities and 27 relationships.
-Primary keys, foreign keys, data types, and relationship
-cardinalities are shown in the diagram.
+The ERD includes the Milestone 3 user profile and rental
+metric fields added by schema/04_milestone3_updates.sql.
+It contains 15 entities and 27 relationships.
 
 ## Traceability: Entities to User Stories
 
@@ -60,85 +325,46 @@ cardinalities are shown in the diagram.
 | bike_movements | US-026, US-027 |
 | station_supply_targets | US-027 |
 
-US-003 is supported by having no age-based eligibility constraint.
-US-013 does not require a failed unlock to create an active rental
-or a charge.
+Database support for a story does not mean its complete
+application workflow has been implemented.
 
-## Database
+US-003 has no age-based database eligibility restriction.
+A rejected unlock does not create an active rental or charge.
 
-- DBMS: PostgreSQL 18
-- Management tool: pgAdmin 4
-- Main database: smart_bike_rental
-- Verification database: smart_bike_rental_test
+## Database Design Notes
 
-### Scripts
+- Plural lowercase snake_case table names
+- Primary keys on every table
+- Foreign keys with explicit deletion rules
+- Unique email addresses and bike QR codes
+- One wallet per user and one charge per rental
+- Checks for statuses, coordinates, amounts, and time ranges
+- Partial unique indexes for one active rental per rider/bike
+- Partial unique indexes against duplicate successful payments
 
-1. schema/01_create_tables.sql
-   Creates all tables, foreign keys, constraints, and indexes.
-2. schema/03_seed_data.sql
-   Inserts fictional sample data into every table.
+Cross-table rules also require service-layer validation
+and transaction handling.
 
-Constraints and indexes are included in 01_create_tables.sql,
-so a separate 02_constraints_indexes.sql is not required.
+## Milestone 2 Database Verification
 
-### Running the Scripts
-
-1. Create an empty database named smart_bike_rental.
-2. Open its Query Tool in pgAdmin.
-3. Open and execute the entire 01_create_tables.sql file.
-4. Open and execute the entire 03_seed_data.sql file once.
-5. Check the Messages panel for errors.
-
-Run the scripts in numeric order.
-They are intended for an empty database, not repeated execution
-against an already populated database.
-
-Passwords and local connection credentials must not be committed.
-
-## Design Notes
-
-- Tables use plural lowercase snake_case names.
-- Each table has a primary key.
-- Relationships are implemented using foreign keys.
-- UNIQUE constraints protect email addresses, bike QR codes,
-  one wallet per user, and one charge per rental.
-- CHECK constraints validate statuses, coordinates, amounts,
-  and relevant time ranges.
-- Partial unique indexes prevent multiple active rentals for
-  the same bike or rider.
-- Partial unique indexes prevent multiple successful payments
-  for the same rental charge or penalty.
-- Each foreign key has an explicit ON DELETE rule with a
-  justification in the SQL comments.
-- Successful seed payments and top-ups update transaction
-  records and wallet balances together.
-- Available-bike counts, return spaces, rental duration, and
-  user statistics can be derived from stored data.
-
-Cross-table business rules, such as checking Admin/Rider roles,
-station capacity, maintenance availability, and locking before
-trip completion, are not fully enforced by this schema alone.
-
-## Verification Results
-
-The scripts were executed on an empty smart_bike_rental_test
-database.
+The original schema and seed scripts were executed against
+an empty smart_bike_rental_test database.
 
 | Verification | Result |
 |---|---|
 | Full table-creation script | Passed |
 | Full seed-data script | Passed |
-| All 15 tables contain sample data | Passed |
-| Duplicate email rejected by UNIQUE constraint | Passed |
-| Nonexistent user rejected by wallet foreign key | Passed |
-| Invalid bike status rejected by CHECK constraint | Passed |
-| Test staff wallet balance | 70.00 |
-| Test student wallet balance | 68.50 |
+| Sample data in all 15 tables | Passed |
+| Duplicate email rejected | Passed |
+| Invalid wallet user foreign key rejected | Passed |
+| Invalid bike status rejected | Passed |
+| Seed staff wallet balance | 70.00 |
+| Seed student wallet balance | 68.50 |
 
-The pgAdmin-generated ERD was opened for comparison with
-the draw.io design.
+These are the original Milestone 2 seed results, before
+later API tests changed development data.
 
-### Expected Sample Row Counts
+### Original Seed Row Counts
 
 | Table | Rows |
 |---|---:|
@@ -158,27 +384,26 @@ the draw.io design.
 | bike_movements | 4 |
 | station_supply_targets | 3 |
 
-All accounts, locations, prices, penalties, and supply targets
-in the seed script are fictional testing values.
-Password placeholders are not usable authentication hashes.
-The two sample penalties remain unpaid.
+Seed accounts, locations, prices, penalties, and supply
+targets are fictional. The two seed penalties remain unpaid.
 
-## Open Requirements
+## Open Requirements and Limitations
 
-The following details still require confirmation:
+The following need confirmation or further implementation:
 
-- Valid return-location conditions.
-- Wallet top-up methods and insufficient-funds policy.
-- Actual rental rates, billing units, and rounding rules.
-- Student verification and discount eligibility.
-- Penalty amount and applicability to staff.
-- Tracking permissions and required user statistics.
-- Redistribution workflow, busy periods, and supply targets.
-- Carbon-savings calculation and required trip data.
+- Physical device acknowledgement and lock verification
+- Final return-location conditions
+- Real payment provider integration
+- Approved insufficient-funds policy
+- Production tariffs, billing units, and rounding rules
+- Student verification workflow and approved discount policy
+- Penalty rules and applicability
+- Tracking permissions and approved metric formulas
+- Chat and redistribution workflows
+- Busy-period definitions and supply targets
+- Carbon-savings percentage calculation
+- Broader concurrency and failure-path testing
 
-The final backlog contains Rider and Admin stories but no
-Company stories. Milestone 2 requests Company-role coverage.
-This discrepancy requires clarification with the TA.
-
-The optional carbon-savings feature is deferred until its
-calculation method is confirmed.
+The final backlog contains Rider and Admin stories.
+The Milestone 2 brief also mentions Company-role coverage;
+that discrepancy still requires TA clarification.
