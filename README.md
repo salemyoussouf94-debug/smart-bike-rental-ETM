@@ -245,6 +245,53 @@ endpoint. It prints simulated lock and unlock actions.
 This demonstrates software state changes; it does not
 verify a physical lock or physical unlock acknowledgement.
 
+## Endpoint to User-Story Mapping
+
+Mappings indicate backend support, not completion of
+every acceptance criterion or frontend workflow.
+
+| Method | Endpoint | User stories |
+|---|---|---|
+| POST | /api/auth/register | US-001, US-003, US-004 |
+| POST | /api/auth/login | US-002, US-030 |
+| GET | /api/users/me | US-001, US-004 |
+| PATCH | /api/users/me | US-004 |
+| GET | /api/users/me/stats | US-029: supporting trip metrics only |
+| GET | /api/stations | US-005, US-007, US-008, US-009 |
+| POST | /api/stations | US-028 |
+| GET | /api/bikes | US-008, US-025 |
+| POST | /api/bikes | US-010, US-028 |
+| PATCH | /api/bikes/:id/status | US-024, US-025, US-028 |
+| POST | /api/bikes/:id/unlock | US-010, US-011, US-013, US-025 |
+| GET | /api/bikes/:id/lock-status | US-010, US-011, US-012 |
+| POST | /api/bikes/:id/location | US-014 |
+| GET | /api/bikes/:id/location | US-014 |
+| POST | /api/rentals/:id/end | US-009, US-012, US-016, US-017, US-018 |
+| GET | /api/rentals/history | US-017, US-029: supporting trip records |
+| GET | /api/wallets/me | US-015, US-016 |
+| POST | /api/wallets/me/charges/:id/pay | US-016 |
+| POST | /api/wallets/me/demo-top-up | US-015: demonstration only |
+| POST | /api/reports | US-020 |
+| GET | /api/reports | US-021, US-024, US-028 |
+| GET | /api/admin/stats | US-023, US-028, US-030 |
+
+### Coverage limits
+
+- US-005: station coordinates support a future map;
+  this milestone has no frontend map.
+- US-011 and US-012: lock behaviour is simulated.
+  Physical unlock acknowledgement and confirmation
+  that the bike is locked before completion remain open.
+- US-013: rejected unlocks do not create rentals or charges;
+  the support interface remains future work.
+- US-015: top-up uses demonstration funds, not a payment provider.
+- US-017 and US-018: tariff and discount assumptions
+  still need final client confirmation.
+- US-029: estimated grams are available; the requested
+  percentage comparison with a car trip is not implemented.
+- US-006, US-019, US-022, US-026, and US-027 have no
+  completed endpoint workflow in this milestone.
+  
 ## API Documentation
 
 - [User API](docs/users-api.md)
@@ -257,6 +304,8 @@ verify a physical lock or physical unlock acknowledgement.
 - [Reports and administration API](docs/reports-admin-api.md)
 
 ## Postman Tests
+
+[Public Postman collection](https://documenter.getpostman.com/view/60753597/2sBYPxzWB8)
 
 [Download the collection](postman/collections/smart-bike-rental-m3.postman_collection.json)
 
