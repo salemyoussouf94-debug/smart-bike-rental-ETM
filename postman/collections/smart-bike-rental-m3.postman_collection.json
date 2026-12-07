@@ -1,0 +1,2289 @@
+{
+  "info": {
+    "_postman_id": "f4de6e1b-c5aa-4df0-9937-3fbcea4c617b",
+    "name": "Smart Bike Rental ETM — Milestone 3 — Complete tests",
+    "description": "Complete sequential regression collection. Run all folders in order in Postman Desktop against your local API at port 3001. Requires the existing test rider and admin accounts. Creates a fresh station, bike, rental and report per run. Device checks skip until deviceKey is set locally. Demo top-up skips unless runDemoTopUp=true and server enables it. Payment checks skip if there is no outstanding charge; sufficient wallet funds required when present. Tokens are obtained by login requests. These requests have been prepared, not executed against your local server from ChatGPT.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "createdAt": "2026-12-07T01:59:39.000Z",
+    "updatedAt": "2026-12-07T01:59:39.000Z",
+    "lastUpdatedBy": "60753597",
+    "uid": "60753597-f4de6e1b-c5aa-4df0-9937-3fbcea4c617b"
+  },
+  "item": [
+    {
+      "name": "01 Authentication and profiles",
+      "item": [
+        {
+          "name": "01 — rider login",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"riderToken\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Correct role and token\",()=>{pm.expect(data.user.role).to.eql(\"rider\");pm.expect(data.token).to.be.a(\"string\").and.not.empty;});",
+                  "if(pm.response.code===200 && data.user?.role===\"rider\" && data.token) pm.collectionVariables.set(\"riderToken\",data.token);"
+                ]
+              }
+            }
+          ],
+          "id": "c28938f6-a84d-48d6-86fc-2d15cadd4505",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"rider.m3@example.com\",\n  \"password\": \"TestBike123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-c28938f6-a84d-48d6-86fc-2d15cadd4505"
+        },
+        {
+          "name": "02 — admin login",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"adminToken\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Correct role and token\",()=>{pm.expect(data.user.role).to.eql(\"admin\");pm.expect(data.token).to.be.a(\"string\").and.not.empty;});",
+                  "if(pm.response.code===200 && data.user?.role===\"admin\" && data.token) pm.collectionVariables.set(\"adminToken\",data.token);"
+                ]
+              }
+            }
+          ],
+          "id": "b9a64449-63cc-4825-8e7f-bf32b925395e",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin.m3@example.com\",\n  \"password\": \"TestAdmin123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-b9a64449-63cc-4825-8e7f-bf32b925395e"
+        },
+        {
+          "name": "03 — Reject invalid login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", () => pm.response.to.have.status(401));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "59d3795f-41c6-4e94-a7b2-79214544093e",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"rider.m3@example.com\",\n  \"password\": \"DefinitelyWrong123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-59d3795f-41c6-4e94-a7b2-79214544093e"
+        },
+        {
+          "name": "04 — Get my profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Rider identity\",()=>{pm.expect(data.user.email).to.eql(\"rider.m3@example.com\");pm.expect(data.user.role).to.eql(\"rider\");});",
+                  "pm.test(\"No password exposed\",()=>{pm.expect(data.user).not.to.have.property(\"password\");pm.expect(data.user).not.to.have.property(\"password_hash\");});"
+                ]
+              }
+            }
+          ],
+          "id": "b2101874-3f40-417a-b7eb-901550859b07",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-b2101874-3f40-417a-b7eb-901550859b07"
+        },
+        {
+          "name": "05 — Update profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Updated allowed fields\",()=>{pm.expect(data.user.full_name).to.eql(\"Test Rider\");pm.expect(data.user.phone_number).to.eql(\"01000000000\");pm.expect(data.user.role).to.eql(\"rider\");});"
+                ]
+              }
+            }
+          ],
+          "id": "c08b9831-634e-46ad-b924-1a3c1d1c2e75",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Test Rider\",\n  \"phone_number\": \"01000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-c08b9831-634e-46ad-b924-1a3c1d1c2e75"
+        },
+        {
+          "name": "06 — Reject role escalation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", () => pm.response.to.have.status(400));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "6cd2aaea-60e9-4150-b508-7a042d418a20",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-6cd2aaea-60e9-4150-b508-7a042d418a20"
+        },
+        {
+          "name": "07 — Profile without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", () => pm.response.to.have.status(401));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "f40ed7cc-2f72-4912-b6c5-7c2e4dc0815b",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-f40ed7cc-2f72-4912-b6c5-7c2e4dc0815b"
+        },
+        {
+          "name": "08 — Profile with invalid token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", () => pm.response.to.have.status(401));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "dad4662a-28a3-4e66-b199-979ceeb3369d",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{invalidToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-dad4662a-28a3-4e66-b199-979ceeb3369d"
+        },
+        {
+          "name": "09 — Rider statistics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Nonnegative ride totals\",()=>{for(const key of [\"completed_rentals\",\"distance_km\",\"co2_saved_g\",\"calories_burned\"]) pm.expect(Number(data.stats[key])).to.be.at.least(0);});"
+                ]
+              }
+            }
+          ],
+          "id": "cf8b92c2-295c-4087-91b2-7fb6c0fcd626",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me",
+                "stats"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-cf8b92c2-295c-4087-91b2-7fb6c0fcd626"
+        }
+      ],
+      "id": "fb8be9d9-69de-47c4-a23f-1706e6b57548",
+      "createdAt": "2026-12-07T01:59:39.000Z",
+      "updatedAt": "2026-12-07T01:59:39.000Z",
+      "uid": "60753597-fb8be9d9-69de-47c4-a23f-1706e6b57548"
+    },
+    {
+      "name": "02 Stations",
+      "item": [
+        {
+          "name": "10 — List stations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Station counts are consistent\",()=>{pm.expect(data.stations).to.be.an(\"array\");for(const v of data.stations){pm.expect(v.available_bikes).to.be.at.most(v.parked_bikes);pm.expect(v.free_slots).to.eql(Math.max(v.capacity-v.parked_bikes,0));}});"
+                ]
+              }
+            }
+          ],
+          "id": "fe512167-3ee4-494b-b141-a0739d947ba1",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stations"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-fe512167-3ee4-494b-b141-a0739d947ba1"
+        },
+        {
+          "name": "11 — Admin creates station",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"stationId\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Station created\",()=>{pm.expect(data.station.station_id).to.be.a(\"number\");pm.expect(data.station.capacity).to.eql(10);});",
+                  "if(pm.response.code===201) pm.collectionVariables.set(\"stationId\",data.station.station_id);"
+                ]
+              }
+            }
+          ],
+          "id": "8e5293df-6124-43e1-9c18-b74c41bc2452",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Test Station\",\n  \"latitude\": 30.005,\n  \"longitude\": 31.705,\n  \"capacity\": 10,\n  \"station_type\": \"campus\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/stations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stations"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-8e5293df-6124-43e1-9c18-b74c41bc2452"
+        },
+        {
+          "name": "12 — Rider cannot create station",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "916ae7fe-e80e-45bc-9b4e-e3d17a562e7f",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Forbidden Rider Station\",\n  \"latitude\": 30,\n  \"longitude\": 31,\n  \"capacity\": 10,\n  \"station_type\": \"campus\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/stations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stations"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-916ae7fe-e80e-45bc-9b4e-e3d17a562e7f"
+        },
+        {
+          "name": "13 — Reject invalid station capacity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", () => pm.response.to.have.status(400));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "340b79bd-d23a-446f-8bcf-4eefee241c57",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Invalid station\",\n  \"latitude\": 30,\n  \"longitude\": 31,\n  \"capacity\": 0,\n  \"station_type\": \"campus\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/stations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stations"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-340b79bd-d23a-446f-8bcf-4eefee241c57"
+        }
+      ],
+      "id": "8c4b3fe1-705a-41be-b150-f122078cb0a1",
+      "createdAt": "2026-12-07T01:59:39.000Z",
+      "updatedAt": "2026-12-07T01:59:39.000Z",
+      "uid": "60753597-8c4b3fe1-705a-41be-b150-f122078cb0a1"
+    },
+    {
+      "name": "03 Bikes and device",
+      "item": [
+        {
+          "name": "14 — Admin creates bike and QR",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"bikeId\");pm.collectionVariables.unset(\"qrPayload\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Available locked bike and QR\",()=>{pm.expect(data.bike.status).to.eql(\"available\");pm.expect(data.bike.is_locked).to.eql(true);pm.expect(data.bike.qr_payload).to.be.a(\"string\").and.not.empty;pm.expect(data.bike.qr_image).to.match(/^data:image\\/png;base64,/);});",
+                  "if(pm.response.code===201){pm.collectionVariables.set(\"bikeId\",data.bike.bike_id);pm.collectionVariables.set(\"qrPayload\",data.bike.qr_payload);}"
+                ]
+              }
+            }
+          ],
+          "id": "a1113ccc-5e65-45f4-ab57-bd2f3094f4a9",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"station_id\": {{stationId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bikes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bikes"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-a1113ccc-5e65-45f4-ab57-bd2f3094f4a9"
+        },
+        {
+          "name": "15 — List available bikes at station",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Filtered bikes\",()=>{pm.expect(data.bikes).to.be.an(\"array\").and.not.empty;for(const v of data.bikes){pm.expect(v.status).to.eql(\"available\");pm.expect(v.station_id).to.eql(Number(pm.collectionVariables.get(\"stationId\")));}});"
+                ]
+              }
+            }
+          ],
+          "id": "c903380e-0fb9-4aa8-bcf2-d73dbd2308f2",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/bikes?status=available&station_id={{stationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bikes"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "available"
+                },
+                {
+                  "key": "station_id",
+                  "value": "{{stationId}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-c903380e-0fb9-4aa8-bcf2-d73dbd2308f2"
+        },
+        {
+          "name": "16 — Rider cannot change bike status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "551f44ab-18c9-4e73-87b2-2155332045f3",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"maintenance\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bikes/{{bikeId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bikes",
+                "{{bikeId}}",
+                "status"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-551f44ab-18c9-4e73-87b2-2155332045f3"
+        },
+        {
+          "name": "17 — Admin sets maintenance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Maintenance status\",()=>pm.expect(data.bike.status).to.eql(\"maintenance\"));"
+                ]
+              }
+            }
+          ],
+          "id": "51b6aad4-f576-4cab-8c8a-f79aaf8a6e30",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"maintenance\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bikes/{{bikeId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bikes",
+                "{{bikeId}}",
+                "status"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-51b6aad4-f576-4cab-8c8a-f79aaf8a6e30"
+        },
+        {
+          "name": "18 — Admin restores availability",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Available and locked\",()=>{pm.expect(data.bike.status).to.eql(\"available\");pm.expect(data.bike.is_locked).to.eql(true);});"
+                ]
+              }
+            }
+          ],
+          "id": "8e51c096-3584-47d6-b380-c998ed343002",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"available\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bikes/{{bikeId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bikes",
+                "{{bikeId}}",
+                "status"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-8e51c096-3584-47d6-b380-c998ed343002"
+        },
+        {
+          "name": "19 — Device lock status without key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 401\", () => pm.response.to.have.status(401));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "0db32bac-4829-4c73-a1cb-da033d927072",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/bikes/{{bikeId}}/lock-status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bikes",
+                "{{bikeId}}",
+                "lock-status"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-0db32bac-4829-4c73-a1cb-da033d927072"
+        },
+        {
+          "name": "20 — Device reads locked state",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(!pm.collectionVariables.get(\"deviceKey\")) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Locked state\",()=>pm.expect(data.bike.is_locked).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "id": "05ccccd6-2e50-46ae-84ae-b8a7298efcef",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-device-key",
+                "value": "{{deviceKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bikes/{{bikeId}}/lock-status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bikes",
+                "{{bikeId}}",
+                "lock-status"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-05ccccd6-2e50-46ae-84ae-b8a7298efcef"
+        },
+        {
+          "name": "21 — Read bike location",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Location has coordinates\",()=>{pm.expect(Number(data.bike.latitude)).to.be.within(-90,90);pm.expect(Number(data.bike.longitude)).to.be.within(-180,180);});"
+                ]
+              }
+            }
+          ],
+          "id": "3961bd00-aad9-4eff-b40f-2641bb315865",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/bikes/{{bikeId}}/location",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bikes",
+                "{{bikeId}}",
+                "location"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-3961bd00-aad9-4eff-b40f-2641bb315865"
+        }
+      ],
+      "id": "95e42965-f259-447c-be24-8fa30e174147",
+      "createdAt": "2026-12-07T01:59:39.000Z",
+      "updatedAt": "2026-12-07T01:59:39.000Z",
+      "uid": "60753597-95e42965-f259-447c-be24-8fa30e174147"
+    },
+    {
+      "name": "04 Rental lifecycle",
+      "item": [
+        {
+          "name": "22 — Reject forged QR",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", () => pm.response.to.have.status(400));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "8d7f9cbc-886d-4f1a-89ce-dde01b8e91e2",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"qr_payload\": \"invalid-postman-qr\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bikes/{{bikeId}}/unlock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bikes",
+                "{{bikeId}}",
+                "unlock"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-8d7f9cbc-886d-4f1a-89ce-dde01b8e91e2"
+        },
+        {
+          "name": "23 — Unlock bike",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"rentalId\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Active rental and unlocked bike\",()=>{pm.expect(data.rental.status).to.eql(\"active\");pm.expect(data.bike.is_locked).to.eql(false);pm.expect(data.bike.status).to.eql(\"in_use\");});",
+                  "if(pm.response.code===201) pm.collectionVariables.set(\"rentalId\",data.rental.rental_id);"
+                ]
+              }
+            }
+          ],
+          "id": "6c10f73b-4577-4793-a349-d08c4f380e85",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"qr_payload\": \"{{qrPayload}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bikes/{{bikeId}}/unlock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bikes",
+                "{{bikeId}}",
+                "unlock"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-6c10f73b-4577-4793-a349-d08c4f380e85"
+        },
+        {
+          "name": "24 — Reject duplicate unlock",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "371b8c59-833b-49cf-a5ad-a5f7dbaca232",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"qr_payload\": \"{{qrPayload}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bikes/{{bikeId}}/unlock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bikes",
+                "{{bikeId}}",
+                "unlock"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-371b8c59-833b-49cf-a5ad-a5f7dbaca232"
+        },
+        {
+          "name": "25 — Cannot change active bike status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "a67d6540-1903-4a9d-af2a-3bd9bfa6d2bf",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"maintenance\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bikes/{{bikeId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bikes",
+                "{{bikeId}}",
+                "status"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-a67d6540-1903-4a9d-af2a-3bd9bfa6d2bf"
+        },
+        {
+          "name": "26 — Device records ride movement (optional key)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(!pm.collectionVariables.get(\"deviceKey\")) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Updated latitude\",()=>pm.expect(Number(data.bike.latitude)).to.be.closeTo(30.006,0.000001));"
+                ]
+              }
+            }
+          ],
+          "id": "8ea0b41d-ba86-42c4-85dc-e1b0fa8ce8af",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-device-key",
+                "value": "{{deviceKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 30.006,\n  \"longitude\": 31.705\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bikes/{{bikeId}}/location",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bikes",
+                "{{bikeId}}",
+                "location"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-8ea0b41d-ba86-42c4-85dc-e1b0fa8ce8af"
+        },
+        {
+          "name": "27 — End rental",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Completed and locked\",()=>{pm.expect(data.rental.status).to.eql(\"completed\");pm.expect(data.bike.status).to.eql(\"available\");pm.expect(data.bike.is_locked).to.eql(true);});",
+                  "pm.test(\"Nonnegative metrics and billing\",()=>{for(const k of [\"distance_km\",\"co2_saved_g\",\"calories_burned\"]) pm.expect(Number(data.rental[k])).to.be.at.least(0);pm.expect(data.billing).to.be.an(\"object\");});"
+                ]
+              }
+            }
+          ],
+          "id": "e0e0a9ac-c542-4f3e-82bf-25399a6e8606",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"end_station_id\": {{stationId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/rentals/{{rentalId}}/end",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rentals",
+                "{{rentalId}}",
+                "end"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-e0e0a9ac-c542-4f3e-82bf-25399a6e8606"
+        },
+        {
+          "name": "28 — Reject ending completed rental",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "84d526bb-e86f-4b53-8ff0-d0b8f945154a",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"end_station_id\": {{stationId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/rentals/{{rentalId}}/end",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rentals",
+                "{{rentalId}}",
+                "end"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-84d526bb-e86f-4b53-8ff0-d0b8f945154a"
+        },
+        {
+          "name": "29 — Rental history",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"History includes completed test rental\",()=>{pm.expect(data.rentals).to.be.an(\"array\");pm.expect(data.rentals.some(v=>v.rental_id===Number(pm.collectionVariables.get(\"rentalId\"))&&v.status===\"completed\")).to.eql(true);});"
+                ]
+              }
+            }
+          ],
+          "id": "c9a23278-be8b-4873-b7f3-f83c95348008",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rentals/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rentals",
+                "history"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-c9a23278-be8b-4873-b7f3-f83c95348008"
+        }
+      ],
+      "id": "0cd4f81a-b36f-4157-8a58-3473925dd5fc",
+      "createdAt": "2026-12-07T01:59:39.000Z",
+      "updatedAt": "2026-12-07T01:59:39.000Z",
+      "uid": "60753597-0cd4f81a-b36f-4157-8a58-3473925dd5fc"
+    },
+    {
+      "name": "05 Wallet",
+      "item": [
+        {
+          "name": "30 — View wallet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Wallet balance and outstanding charges\",()=>{pm.expect(Number(data.wallet.balance)).to.be.at.least(0);pm.expect(data.wallet.outstanding_charges).to.be.an(\"array\");});",
+                  "const c=data.wallet.outstanding_charges?.[0];pm.collectionVariables.set(\"chargeId\",c?c.rental_charge_id:\"\");"
+                ]
+              }
+            }
+          ],
+          "id": "5ad6dc57-05f8-47d6-b63c-8cd87b0035d2",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/wallets/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "wallets",
+                "me"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-5ad6dc57-05f8-47d6-b63c-8cd87b0035d2"
+        },
+        {
+          "name": "31 — Pay first outstanding charge when present",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(!pm.collectionVariables.get(\"chargeId\")) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Successful payment\",()=>pm.expect(data.payment.status).to.eql(\"successful\"));"
+                ]
+              }
+            }
+          ],
+          "id": "5615724f-2715-4c9e-a423-4d04b77dfe15",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/wallets/me/charges/{{chargeId}}/pay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "wallets",
+                "me",
+                "charges",
+                "{{chargeId}}",
+                "pay"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-5615724f-2715-4c9e-a423-4d04b77dfe15"
+        },
+        {
+          "name": "32 — Reject duplicate charge payment when present",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(!pm.collectionVariables.get(\"chargeId\")) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 409\", () => pm.response.to.have.status(409));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "9814726c-15a2-4731-9ae0-9829ec5d55bf",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/wallets/me/charges/{{chargeId}}/pay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "wallets",
+                "me",
+                "charges",
+                "{{chargeId}}",
+                "pay"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-9814726c-15a2-4731-9ae0-9829ec5d55bf"
+        },
+        {
+          "name": "33 — Demo top-up (optional)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.collectionVariables.get(\"runDemoTopUp\")!==\"true\") pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Demo successful\",()=>{pm.expect(data.demo).to.eql(true);pm.expect(data.transaction.status).to.eql(\"successful\");});"
+                ]
+              }
+            }
+          ],
+          "id": "20cb2263-d3ca-4961-b6cc-861d2337a7e7",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"10.00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/wallets/me/demo-top-up",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "wallets",
+                "me",
+                "demo-top-up"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-20cb2263-d3ca-4961-b6cc-861d2337a7e7"
+        }
+      ],
+      "id": "3a5ac74b-ba3c-4696-8092-6ee225779023",
+      "createdAt": "2026-12-07T01:59:39.000Z",
+      "updatedAt": "2026-12-07T01:59:39.000Z",
+      "uid": "60753597-3a5ac74b-ba3c-4696-8092-6ee225779023"
+    },
+    {
+      "name": "06 Reports and admin",
+      "item": [
+        {
+          "name": "34 — Submit problem report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Report submitted\",()=>{pm.expect(data.report.status).to.eql(\"submitted\");pm.expect(data.report.reviewed_by).to.eql(null);});"
+                ]
+              }
+            }
+          ],
+          "id": "e3b71cd1-3ea0-4e1d-90ed-1a5e5e5d9d2b",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"bike_id\": {{bikeId}}, \"description\":\"Postman test report: brake needs inspection.\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-e3b71cd1-3ea0-4e1d-90ed-1a5e5e5d9d2b"
+        },
+        {
+          "name": "35 — Reject empty report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 400\", () => pm.response.to.have.status(400));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "82c04f47-29c5-4f1d-8138-136a1ee88559",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"   \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-82c04f47-29c5-4f1d-8138-136a1ee88559"
+        },
+        {
+          "name": "36 — Rider cannot list reports",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "059fad37-1b29-40f4-bc88-4593aca08fd4",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-059fad37-1b29-40f4-bc88-4593aca08fd4"
+        },
+        {
+          "name": "37 — Admin lists submitted bike reports",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Filtered reports\",()=>{pm.expect(data.reports).to.be.an(\"array\").and.not.empty;for(const v of data.reports){pm.expect(v.status).to.eql(\"submitted\");pm.expect(v.bike_id).to.eql(Number(pm.collectionVariables.get(\"bikeId\")));}});"
+                ]
+              }
+            }
+          ],
+          "id": "409c17e8-475d-404f-8872-459e23bd5782",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports?status=submitted&bike_id={{bikeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "submitted"
+                },
+                {
+                  "key": "bike_id",
+                  "value": "{{bikeId}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-409c17e8-475d-404f-8872-459e23bd5782"
+        },
+        {
+          "name": "38 — Rider cannot read admin totals",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 403\", () => pm.response.to.have.status(403));",
+                  ""
+                ]
+              }
+            }
+          ],
+          "id": "9a65a382-92a2-46ce-b46f-c98878bb1ed6",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{riderToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "stats"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-9a65a382-92a2-46ce-b46f-c98878bb1ed6"
+        },
+        {
+          "name": "39 — Admin totals",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Statistics returned\",()=>pm.expect(data.stats).to.be.an(\"object\"));"
+                ]
+              }
+            }
+          ],
+          "id": "f1166da7-5a33-45ac-a8e1-2864389a4725",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "stats"
+              ]
+            }
+          },
+          "response": [],
+          "createdAt": "2026-12-07T01:59:40.000Z",
+          "updatedAt": "2026-12-07T01:59:40.000Z",
+          "uid": "60753597-f1166da7-5a33-45ac-a8e1-2864389a4725"
+        }
+      ],
+      "id": "52480d26-6dcf-4b97-b01c-659d90788938",
+      "createdAt": "2026-12-07T01:59:39.000Z",
+      "updatedAt": "2026-12-07T01:59:39.000Z",
+      "uid": "60753597-52480d26-6dcf-4b97-b01c-659d90788938"
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001"
+    },
+    {
+      "key": "riderToken",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "invalidToken",
+      "value": "invalid-test-token"
+    },
+    {
+      "key": "stationId",
+      "value": ""
+    },
+    {
+      "key": "bikeId",
+      "value": ""
+    },
+    {
+      "key": "qrPayload",
+      "value": ""
+    },
+    {
+      "key": "rentalId",
+      "value": ""
+    },
+    {
+      "key": "chargeId",
+      "value": ""
+    },
+    {
+      "key": "deviceKey",
+      "value": ""
+    },
+    {
+      "key": "runDemoTopUp",
+      "value": "false"
+    }
+  ]
+}
