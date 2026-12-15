@@ -381,4 +381,4 @@ module.exports = {
   getLockStatus,
   updateBikeLocation,
   getBikeLocation
-};
+};  
