@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   CircleMarker,
   MapContainer,
@@ -109,6 +110,10 @@ export default function Stations() {
                 Available bikes: {station.available_bikes}
                 <br />
                 Free return spaces: {station.free_slots}
+                <br />
+                <Link to={`/bikes?station_id=${station.station_id}`}>
+                  View available bikes
+                </Link>
               </Popup>
             </CircleMarker>
           ))}
@@ -132,6 +137,10 @@ export default function Stations() {
             <p>Capacity: {station.capacity}</p>
             <p>Available bikes: {station.available_bikes}</p>
             <p>Free return spaces: {station.free_slots}</p>
+
+            <Link to={`/bikes?station_id=${station.station_id}`}>
+              View available bikes
+            </Link>
           </article>
         ))}
       </section>
