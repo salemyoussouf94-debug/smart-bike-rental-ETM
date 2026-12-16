@@ -68,6 +68,9 @@ export default function Bikes() {
             <h2>Bike {bike.bike_id}</h2>
             <p>Station: {bike.station_name || bike.station_id}</p>
             <p>Status: {bike.status}</p>
+            <Link to={`/unlock/${bike.bike_id}`}>
+  Unlock this bike
+</Link>
           </article>
         ))}
       </section>

@@ -4,6 +4,7 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Stations from './pages/Stations'
 import Bikes from './pages/Bikes'
+import Unlock from './pages/Unlock'
 
 export default function App() {
   return (
@@ -14,6 +15,10 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route path="/stations" element={<Stations />} />
         <Route path="/bikes" element={<Bikes />} />
+      </Route>
+
+      <Route element={<ProtectedRoute role="rider" />}>
+        <Route path="/unlock/:bikeId" element={<Unlock />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/stations" replace />} />
