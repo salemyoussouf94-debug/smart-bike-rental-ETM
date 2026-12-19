@@ -12,6 +12,7 @@ import Profile from './pages/Profile'
 import Reports from './pages/Reports'
 import AdminReports from './pages/AdminReports'
 import AdminStations from './pages/AdminStations'
+import AdminBikes from './pages/AdminBikes'
 
 export default function App() {
   return (
@@ -33,9 +34,10 @@ export default function App() {
       </Route>
 
       <Route element={<ProtectedRoute role="admin" />}>
-  <Route path="/admin/reports" element={<AdminReports />} />
-  <Route path="/admin/stations" element={<AdminStations />} />
-</Route>
+        <Route path="/admin/reports" element={<AdminReports />} />
+        <Route path="/admin/stations" element={<AdminStations />} />
+        <Route path="/admin/bikes" element={<AdminBikes />} />
+      </Route>
 
       <Route path="*" element={<Navigate to="/stations" replace />} />
     </Routes>

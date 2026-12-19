@@ -131,6 +131,14 @@ export default function Stations() {
               >
                 Manage Stations
               </Link>
+
+              <Link
+                to="/admin/bikes"
+                style={navigationStyle}
+              >
+                Manage Bikes
+              </Link>
+
             </>
           )}
 
