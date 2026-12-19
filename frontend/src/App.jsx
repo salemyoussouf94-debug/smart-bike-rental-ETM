@@ -11,6 +11,7 @@ import History from './pages/History'
 import Profile from './pages/Profile'
 import Reports from './pages/Reports'
 import AdminReports from './pages/AdminReports'
+import AdminStations from './pages/AdminStations'
 
 export default function App() {
   return (
@@ -32,8 +33,9 @@ export default function App() {
       </Route>
 
       <Route element={<ProtectedRoute role="admin" />}>
-        <Route path="/admin/reports" element={<AdminReports />} />
-      </Route>
+  <Route path="/admin/reports" element={<AdminReports />} />
+  <Route path="/admin/stations" element={<AdminStations />} />
+</Route>
 
       <Route path="*" element={<Navigate to="/stations" replace />} />
     </Routes>
