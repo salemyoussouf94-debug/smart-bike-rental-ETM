@@ -5,6 +5,7 @@ import Register from './pages/Register'
 import Stations from './pages/Stations'
 import Bikes from './pages/Bikes'
 import Unlock from './pages/Unlock'
+import Ride from './pages/Ride'
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
 
       <Route element={<ProtectedRoute role="rider" />}>
         <Route path="/unlock/:bikeId" element={<Unlock />} />
+        <Route path="/ride" element={<Ride />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/stations" replace />} />

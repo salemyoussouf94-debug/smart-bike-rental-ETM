@@ -92,6 +92,7 @@ export default function Unlock() {
             <p>Rental number: {rental.rental_id}</p>
             <p>Bike: {bikeId}</p>
             <p>The backend has started your rental.</p>
+            <Link to="/ride">Go to your ride</Link>
           </div>
         ) : (
           <form onSubmit={handleUnlock}>
