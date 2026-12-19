@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/client'
+import RideMap from '../components/RideMap'
 
 function formatDuration(seconds) {
   const hours = Math.floor(seconds / 3600)
@@ -180,6 +181,12 @@ export default function Ride() {
           <p>
             Elapsed time: <strong>{formatDuration(elapsedSeconds)}</strong>
           </p>
+
+          <RideMap
+            key={rental.rental_id}
+            bikeId={rental.bike_id}
+            tracking={online && !ending && !uncertain}
+          />
 
           <form
             onSubmit={handleEndRide}
