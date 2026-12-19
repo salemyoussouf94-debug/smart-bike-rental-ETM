@@ -115,14 +115,25 @@ export default function Stations() {
             </>
           )}
 
+
           {user?.role === 'admin' && (
-            <Link
-              to="/admin/reports"
-              style={navigationStyle}
-            >
-              Manage Reports
-            </Link>
+            <>
+              <Link
+                to="/admin/reports"
+                style={navigationStyle}
+              >
+                Manage Reports
+              </Link>
+
+              <Link
+                to="/admin/stations"
+                style={navigationStyle}
+              >
+                Manage Stations
+              </Link>
+            </>
           )}
+
         </div>
       </header>
 
