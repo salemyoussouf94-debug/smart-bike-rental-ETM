@@ -11,7 +11,7 @@ import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
 
 export default function Stations() {
- const { user, logout } = useAuth()
+  const { user, logout } = useAuth()
   const [stations, setStations] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -63,40 +63,51 @@ export default function Stations() {
     Number(station.longitude),
   ])
 
+  const navigationStyle = {
+    background: '#B8812A',
+    color: '#111111',
+    padding: '12px 18px',
+    borderRadius: '8px',
+    textDecoration: 'none',
+    fontWeight: '600',
+  }
+
   return (
     <main>
       <header>
-  <h1>Bike stations</h1>
+        <h1>Bike stations</h1>
 
-  <div
-    style={{
-      display: 'flex',
-      gap: '12px',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-    }}
-  >
-    <button type="button" onClick={logout}>
-      Log out
-    </button>
+        <div
+          style={{
+            display: 'flex',
+            gap: '12px',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+          }}
+        >
+          <button type="button" onClick={logout}>
+            Log out
+          </button>
 
-    {user?.role === 'rider' && (
-      <Link
-        to="/history"
-        style={{
-          background: '#B8812A',
-          color: '#111111',
-          padding: '12px 18px',
-          borderRadius: '8px',
-          textDecoration: 'none',
-          fontWeight: '600',
-        }}
-      >
-        Ride History & Billing
-      </Link>
-    )}
-  </div>
-</header>
+          {user?.role === 'rider' && (
+            <>
+              <Link
+                to="/history"
+                style={navigationStyle}
+              >
+                Ride History & Billing
+              </Link>
+
+              <Link
+                to="/profile"
+                style={navigationStyle}
+              >
+                My Profile
+              </Link>
+            </>
+          )}
+        </div>
+      </header>
 
       {loading && <p role="status">Loading stations…</p>}
       {error && <p role="alert">{error}</p>}
