@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -104,7 +105,23 @@ export default function Stations() {
               >
                 My Profile
               </Link>
+
+              <Link
+                to="/reports"
+                style={navigationStyle}
+              >
+                Report a Problem
+              </Link>
             </>
+          )}
+
+          {user?.role === 'admin' && (
+            <Link
+              to="/admin/reports"
+              style={navigationStyle}
+            >
+              Manage Reports
+            </Link>
           )}
         </div>
       </header>
