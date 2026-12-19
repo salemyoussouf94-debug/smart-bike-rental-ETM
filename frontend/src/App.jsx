@@ -8,6 +8,7 @@ import Bikes from './pages/Bikes'
 import Unlock from './pages/Unlock'
 import Ride from './pages/Ride'
 import History from './pages/History'
+import Profile from './pages/Profile'
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="/unlock/:bikeId" element={<Unlock />} />
         <Route path="/ride" element={<Ride />} />
         <Route path="/history" element={<History />} />
+        <Route path="/profile" element={<Profile />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/stations" replace />} />
