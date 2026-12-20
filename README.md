@@ -621,22 +621,31 @@ this rental.
 | Verification | Result |
 |---|---|
 | Production compilation | Passed |
-| Build duration | 0.60 seconds |
+| Build duration | 0.508 seconds |
 | PWA version | 2.0.0 |
-| Service Worker generation | Passed |
+| Service worker generation | Passed |
 | PWA generation mode | generateSW |
-| Precached entries | 13 |
-| Precache size | 932.11 KiB |
+| Precached entries | 15 |
+| Precache size | 934.39 KiB |
 | Offline station information | Passed |
 | Offline wallet protection | Passed |
+| Dedicated offline page | Passed |
+| Offline page caching | Passed |
+| Try Again button | Passed |
 | Online connectivity recovery | Passed |
-| Mobile responsive testing | Passed |
-| Online browser console errors | None observed |
+| Live station data restoration | Passed |
+| Mobile responsive testing | Passed (browser emulation) |
+| Online browser console errors | None observed in earlier testing |
 
 Generated files include:
 
 - dist/sw.js
+- dist/offline.html
 - Generated Workbox JavaScript file
+
+The dedicated offline page was successfully tested using mobile browser emulation with network connectivity disabled. Online recovery was verified after restoring connectivity.
+
+Automatic navigation to the dedicated offline page and physical mobile testing require further verification.
 
 The build reported a non-blocking bundle-size warning.
 Code splitting remains a potential performance improvement.

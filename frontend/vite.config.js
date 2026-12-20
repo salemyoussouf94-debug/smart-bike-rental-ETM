@@ -14,12 +14,14 @@ export default defineConfig({
       },
 
       includeAssets: [
+        'offline.html',
         'icons/icon-192.png',
         'icons/icon-512.png',
         'icons/maskable-512.png',
       ],
 
       manifest: {
+        id: '/',
         name: 'Smart Bike Rental',
         short_name: 'SmartBike',
         description: 'Smart Bike Rental System - GIU Cairo',
@@ -60,6 +62,7 @@ export default defineConfig({
 
         navigateFallbackDenylist: [
           /^\/api\//,
+          /^\/offline\.html$/,
         ],
       },
     }),
