@@ -11,36 +11,100 @@ export default function History() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [online, setOnline] = useState(navigator.onLine)
+  const [cachedHistory, setCachedHistory] = useState(false)
+  const [cachedAt, setCachedAt] = useState(null)
+  const [historyAvailable, setHistoryAvailable] = useState(false)
+  const [walletAvailable, setWalletAvailable] = useState(false)
 
   async function loadData() {
-    const [historyResponse, walletResponse] = await Promise.all([
-      api.get('/rentals/history'),
-      api.get('/wallets/me'),
-    ])
+    const [historyResult, walletResult] =
+      await Promise.allSettled([
+        api.get('/rentals/history'),
+        api.get('/wallets/me'),
+      ])
 
-    const history = historyResponse.data
-    const walletData = walletResponse.data
+    if (historyResult.status === 'fulfilled') {
+      const response = historyResult.value
+      const history = response.data
 
-    setRentals(
-      Array.isArray(history) ? history : history.rentals
-    )
-    setWallet(walletData.wallet ?? walletData)
+      setRentals(
+        Array.isArray(history)
+          ? history
+          : history.rentals ?? []
+      )
+
+      setHistoryAvailable(true)
+      setCachedHistory(Boolean(response.fromCache))
+      setCachedAt(response.cachedAt ?? null)
+    } else {
+      setRentals([])
+      setHistoryAvailable(false)
+      setCachedHistory(false)
+      setCachedAt(null)
+    }
+
+    if (walletResult.status === 'fulfilled') {
+      const walletData = walletResult.value.data
+
+      setWallet(walletData.wallet ?? walletData)
+      setWalletAvailable(true)
+    } else {
+      setWallet(null)
+      setWalletAvailable(false)
+    }
+
+    if (
+      historyResult.status === 'rejected' &&
+      walletResult.status === 'rejected'
+    ) {
+      setError(
+        'Could not load ride history and wallet. Check your connection.'
+      )
+    } else if (historyResult.status === 'rejected') {
+      setError('Ride history is currently unavailable.')
+    } else {
+      setError('')
+    }
   }
 
   useEffect(() => {
     loadData()
-      .catch((err) => {
-        setError(
-          err.response?.data?.message ||
-          'Could not load ride history and wallet.'
-        )
+      .catch(() => {
+        setError('Could not load ride history.')
       })
       .finally(() => setLoading(false))
+
+    const handleOnline = () => {
+      setOnline(true)
+      loadData().catch(() => {
+        setError('Could not refresh ride history.')
+      })
+    }
+
+    const handleOffline = () => {
+      setOnline(false)
+      setWallet(null)
+      setWalletAvailable(false)
+      setCachedHistory(true)
+    }
+
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+
+    return () => {
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
+    }
   }, [])
+
+  const paymentsDisabled =
+    busy || !online || !walletAvailable || !wallet
 
   async function topUp(event) {
     event.preventDefault()
-    if (busy) return
+
+    if (paymentsDisabled || !navigator.onLine) return
 
     setError('')
     setMessage('')
@@ -66,7 +130,7 @@ export default function History() {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        'Could not recharge or refresh the wallet.'
+        'Recharge could not be confirmed. Refresh your wallet before retrying.'
       )
     } finally {
       setBusy(false)
@@ -74,7 +138,7 @@ export default function History() {
   }
 
   async function payCharge(chargeId) {
-    if (busy) return
+    if (paymentsDisabled || !navigator.onLine) return
 
     setBusy(true)
     setError('')
@@ -88,7 +152,7 @@ export default function History() {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        'Could not complete or refresh the payment.'
+        'Payment could not be confirmed. Refresh your wallet before retrying.'
       )
     } finally {
       setBusy(false)
@@ -106,6 +170,7 @@ export default function History() {
   }
 
   const outstanding = wallet?.outstanding_charges ?? []
+
   const completed = rentals.filter(
     (rental) => rental.status === 'completed'
   )
@@ -143,37 +208,96 @@ export default function History() {
     gap: '12px',
   }
 
+  const warning = {
+    background: '#FFF3CD',
+    color: '#664D03',
+    padding: '14px',
+    borderRadius: '8px',
+    marginBottom: '16px',
+    border: '1px solid #E5C36A',
+  }
+
   if (loading) {
     return <p>Loading ride history...</p>
   }
 
   return (
-    <main style={{ maxWidth: '1000px', margin: 'auto', padding: '24px' }}>
+    <main
+      style={{
+        maxWidth: '1000px',
+        margin: 'auto',
+        padding: '24px',
+      }}
+    >
       <Link
-  to="/stations"
-  style={{
-    display: 'inline-block',
-    background: '#B8812A',
-    color: '#111111',
-    padding: '12px 18px',
-    borderRadius: '8px',
-    textDecoration: 'none',
-    fontWeight: '600',
-    marginBottom: '16px',
-  }}
->
-  ← Back to Stations
-</Link>
+        to="/stations"
+        style={{
+          display: 'inline-block',
+          background: '#B8812A',
+          color: '#111111',
+          padding: '12px 18px',
+          borderRadius: '8px',
+          textDecoration: 'none',
+          fontWeight: '600',
+          marginBottom: '16px',
+        }}
+      >
+        ← Back to Stations
+      </Link>
 
-<h1>Ride History & Billing</h1>
-      <p>Manage your rides, wallet and outstanding payments.</p>
+      <h1>Ride History & Billing</h1>
+
+      <p>
+        Manage your rides, wallet and outstanding payments.
+      </p>
+
+      <button
+        disabled={busy}
+        onClick={() => {
+          setMessage('')
+          loadData().catch(() => {
+            setError('Could not refresh data.')
+          })
+        }}
+        style={{ marginBottom: '16px' }}
+      >
+        Refresh Data
+      </button>
+
+      {cachedHistory && historyAvailable && (
+        <div role="status" style={warning}>
+          <strong>Offline ride history</strong>
+
+          <p>
+            Showing previously loaded rides.
+            This information may be outdated.
+          </p>
+
+          {cachedAt && (
+            <small>
+              Last updated: {formatDate(cachedAt)}
+            </small>
+          )}
+        </div>
+      )}
+
+      {(!online || !walletAvailable) && (
+        <div role="status" style={warning}>
+          Wallet and payment features are unavailable.
+          Reconnect to the server to continue.
+        </div>
+      )}
 
       {error && (
-        <p role="alert" style={{ color: '#dc2626' }}>{error}</p>
+        <p role="alert" style={{ color: '#dc2626' }}>
+          {error}
+        </p>
       )}
 
       {message && (
-        <p role="status" style={{ color: '#16a34a' }}>{message}</p>
+        <p role="status" style={{ color: '#16a34a' }}>
+          {message}
+        </p>
       )}
 
       <section style={card}>
@@ -182,12 +306,20 @@ export default function History() {
         <div style={grid}>
           <div>
             <p>Available balance</p>
-            <h2>{wallet ? `${money(wallet.balance)} EGP` : 'Unavailable'}</h2>
+            <h2>
+              {wallet
+                ? `${money(wallet.balance)} EGP`
+                : 'Unavailable'}
+            </h2>
           </div>
 
           <div>
             <p>Outstanding payments</p>
-            <h2>{wallet ? `${money(totalOutstanding)} EGP` : 'Unavailable'}</h2>
+            <h2>
+              {wallet
+                ? `${money(totalOutstanding)} EGP`
+                : 'Unavailable'}
+            </h2>
           </div>
         </div>
 
@@ -201,18 +333,27 @@ export default function History() {
             step="0.01"
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
-            disabled={busy}
+            disabled={paymentsDisabled}
             required
             aria-label="Recharge amount"
-            style={{ padding: '10px', marginRight: '10px', width: '130px' }}
+            style={{
+              padding: '10px',
+              marginRight: '10px',
+              width: '130px',
+            }}
           />
 
-          <button type="submit" disabled={busy || !wallet}>
+          <button
+            type="submit"
+            disabled={paymentsDisabled}
+          >
             {busy ? 'Processing...' : 'Recharge Wallet'}
           </button>
 
           <p>
-            <small>Demo funds only. No real money is charged.</small>
+            <small>
+              Demo funds only. No real money is charged.
+            </small>
           </p>
         </form>
       </section>
@@ -229,22 +370,36 @@ export default function History() {
             <div key={charge.rental_charge_id} style={card}>
               <h3>Rental #{charge.rental_id}</h3>
 
-              <p>Amount: {money(charge.total_amount)} EGP</p>
-              <p>Created: {formatDate(charge.calculated_at)}</p>
-              <p style={{ color: '#dc2626' }}>Status: Unpaid</p>
+              <p>
+                Amount: {money(charge.total_amount)} EGP
+              </p>
+
+              <p>
+                Created: {formatDate(charge.calculated_at)}
+              </p>
+
+              <p style={{ color: '#dc2626' }}>
+                Status: Unpaid
+              </p>
 
               <button
                 disabled={
-                  busy ||
-                  Number(wallet.balance) < Number(charge.total_amount)
+                  paymentsDisabled ||
+                  Number(wallet.balance) <
+                    Number(charge.total_amount)
                 }
-                onClick={() => payCharge(charge.rental_charge_id)}
+                onClick={() =>
+                  payCharge(charge.rental_charge_id)
+                }
               >
                 Pay Now
               </button>
 
-              {Number(wallet.balance) < Number(charge.total_amount) && (
-                <p>Recharge your wallet to pay this charge.</p>
+              {Number(wallet.balance) <
+                Number(charge.total_amount) && (
+                <p>
+                  Recharge your wallet to pay this charge.
+                </p>
               )}
             </div>
           ))
@@ -254,33 +409,42 @@ export default function History() {
       <section style={card}>
         <h2>Ride Statistics</h2>
 
-        <div style={grid}>
-          <div>
-            <p>Completed rides</p>
-            <h2>{completed.length}</h2>
-          </div>
+        {!historyAvailable ? (
+          <p>Ride statistics are unavailable.</p>
+        ) : (
+          <div style={grid}>
+            <div>
+              <p>Completed rides</p>
+              <h2>{completed.length}</h2>
+            </div>
 
-          <div>
-            <p>Total distance</p>
-            <h2>{totalDistance.toFixed(3)} km</h2>
-          </div>
+            <div>
+              <p>Total distance</p>
+              <h2>{totalDistance.toFixed(3)} km</h2>
+            </div>
 
-          <div>
-            <p>Estimated CO₂ saved</p>
-            <h2>{totalCO2.toFixed(2)} g</h2>
-          </div>
+            <div>
+              <p>Estimated CO₂ saved</p>
+              <h2>{totalCO2.toFixed(2)} g</h2>
+            </div>
 
-          <div>
-            <p>Estimated calories burned</p>
-            <h2>{totalCalories.toFixed(2)} kcal</h2>
+            <div>
+              <p>Estimated calories burned</p>
+              <h2>{totalCalories.toFixed(2)} kcal</h2>
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       <section>
         <h2>Previous Rides</h2>
 
-        {rentals.length === 0 ? (
+        {!historyAvailable ? (
+          <p>
+            No ride history is available offline.
+            Connect to the server to load your rides.
+          </p>
+        ) : rentals.length === 0 ? (
           <p>No rides found.</p>
         ) : (
           rentals.map((rental) => {
@@ -292,19 +456,52 @@ export default function History() {
               <article key={rental.rental_id} style={card}>
                 <h3>Rental #{rental.rental_id}</h3>
 
-                <p><strong>Bike:</strong> #{rental.bike_id}</p>
-                <p><strong>From:</strong> {rental.start_station_name}</p>
-                <p><strong>To:</strong> {rental.end_station_name || 'In progress'}</p>
-                <p><strong>Started:</strong> {formatDate(rental.started_at)}</p>
-                <p><strong>Ended:</strong> {formatDate(rental.ended_at)}</p>
-                <p><strong>Status:</strong> {rental.status}</p>
-                <p><strong>Distance:</strong> {Number(rental.distance_km || 0).toFixed(3)} km</p>
-                <p><strong>CO₂ saved:</strong> {money(rental.co2_saved_g)} g</p>
-                <p><strong>Calories:</strong> {money(rental.calories_burned)} kcal</p>
+                <p>
+                  <strong>Bike:</strong> #{rental.bike_id}
+                </p>
+
+                <p>
+                  <strong>From:</strong> {rental.start_station_name}
+                </p>
+
+                <p>
+                  <strong>To:</strong>{' '}
+                  {rental.end_station_name || 'In progress'}
+                </p>
+
+                <p>
+                  <strong>Started:</strong>{' '}
+                  {formatDate(rental.started_at)}
+                </p>
+
+                <p>
+                  <strong>Ended:</strong>{' '}
+                  {formatDate(rental.ended_at)}
+                </p>
+
+                <p>
+                  <strong>Status:</strong> {rental.status}
+                </p>
+
+                <p>
+                  <strong>Distance:</strong>{' '}
+                  {Number(rental.distance_km || 0).toFixed(3)} km
+                </p>
+
+                <p>
+                  <strong>CO₂ saved:</strong>{' '}
+                  {money(rental.co2_saved_g)} g
+                </p>
+
+                <p>
+                  <strong>Calories:</strong>{' '}
+                  {money(rental.calories_burned)} kcal
+                </p>
 
                 {charge && (
                   <p style={{ color: '#dc2626' }}>
-                    Outstanding payment: {money(charge.total_amount)} EGP
+                    Outstanding payment:{' '}
+                    {money(charge.total_amount)} EGP
                   </p>
                 )}
               </article>

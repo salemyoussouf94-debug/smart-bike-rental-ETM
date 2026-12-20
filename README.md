@@ -621,14 +621,17 @@ this rental.
 | Verification | Result |
 |---|---|
 | Production compilation | Passed |
-| Build duration | 1.37 seconds |
-| JavaScript bundle | 893.50 kB |
-| Compressed JavaScript | 269.69 kB |
+| Build duration | 0.60 seconds |
 | PWA version | 2.0.0 |
 | Service Worker generation | Passed |
 | PWA generation mode | generateSW |
-| Precached entries | 8 |
-| Precache size | 889.14 KiB |
+| Precached entries | 13 |
+| Precache size | 932.11 KiB |
+| Offline station information | Passed |
+| Offline wallet protection | Passed |
+| Online connectivity recovery | Passed |
+| Mobile responsive testing | Passed |
+| Online browser console errors | None observed |
 
 Generated files include:
 
@@ -641,13 +644,16 @@ Code splitting remains a potential performance improvement.
 ### Milestone 4 Limitations
 
 - External map tiles may take additional time to load.
-- Offline support is limited to the application interface.
-- Live database operations require backend connectivity.
+- Offline support includes the application interface and previously saved station information.
+- Cached station availability may be outdated until connectivity is restored.
+- Starting and completing rentals requires an active backend connection.
+- Wallet payments and demo recharge require backend connectivity.
+- Offline ride history is limited to previously cached data when available.
 - Mobile testing used browser emulation.
 - Physical camera scanning requires further verification.
 - Physical bike-lock integration requires hardware testing.
 - Wallet recharge uses demonstration funds.
-- Earlier unresolved business requirements remain applicable.
+- Earlier unresolved business requirements remain applicable. 
 
 ### Final Integration and Contributions
 

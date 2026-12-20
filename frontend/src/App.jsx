@@ -1,5 +1,6 @@
 
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes, Link } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -14,32 +15,162 @@ import AdminReports from './pages/AdminReports'
 import AdminStations from './pages/AdminStations'
 import AdminBikes from './pages/AdminBikes'
 
-export default function App() {
+function OfflineBanner({ online }) {
+  if (online) return null
+
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
+    <div
+      role="status"
+      style={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 9999,
+        backgroundColor: '#B8812A',
+        color: '#000',
+        padding: '12px 16px',
+        textAlign: 'center',
+        fontWeight: 'bold',
+        fontSize: '14px',
+      }}
+    >
+      You are offline. Some features are unavailable.
+      {' '}
+      <Link
+        to="/offline"
+        style={{
+          color: '#000',
+          textDecoration: 'underline',
+        }}
+      >
+        Learn more
+      </Link>
+    </div>
+  )
+}
 
-      <Route element={<ProtectedRoute />}>
-        <Route path="/stations" element={<Stations />} />
-        <Route path="/bikes" element={<Bikes />} />
-      </Route>
+function OfflinePage({ online }) {
+  return (
+    <main
+      style={{
+        minHeight: '80vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '20px',
+      }}
+    >
+      <div
+        style={{
+          background: '#fff',
+          padding: '24px',
+          borderRadius: '12px',
+          maxWidth: '420px',
+          width: '100%',
+          textAlign: 'center',
+          border: '1px solid #ddd',
+        }}
+      >
+        <h1>
+          {online ? 'Connection restored' : 'You are offline'}
+        </h1>
 
-      <Route element={<ProtectedRoute role="rider" />}>
-        <Route path="/unlock/:bikeId" element={<Unlock />} />
-        <Route path="/ride" element={<Ride />} />
-        <Route path="/history" element={<History />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/reports" element={<Reports />} />
-      </Route>
+        <p>
+          {online
+            ? 'Your network connection is available again.'
+            : 'Smart Bike Rental is currently running without a network connection.'}
+        </p>
 
-      <Route element={<ProtectedRoute role="admin" />}>
-        <Route path="/admin/reports" element={<AdminReports />} />
-        <Route path="/admin/stations" element={<AdminStations />} />
-        <Route path="/admin/bikes" element={<AdminBikes />} />
-      </Route>
+        <p>
+          Starting and ending rentals, payments,
+          submitting reports and live updates require
+          a connection to the server.
+        </p>
 
-      <Route path="*" element={<Navigate to="/stations" replace />} />
-    </Routes>
+        <p>
+          Please check your connection and try again.
+        </p>
+
+        <button
+          onClick={() => window.location.reload()}
+          style={{
+            background: '#B8812A',
+            color: '#000',
+            border: 'none',
+            borderRadius: '6px',
+            padding: '12px 20px',
+            fontWeight: 'bold',
+            cursor: 'pointer',
+            width: '100%',
+            marginBottom: '15px',
+          }}
+        >
+          Retry Connection
+        </button>
+
+        <Link
+          to="/stations"
+          style={{ color: '#8A611F' }}
+        >
+          Back to Stations
+        </Link>
+      </div>
+    </main>
+  )
+}
+
+export default function App() {
+  const [online, setOnline] = useState(navigator.onLine)
+
+  useEffect(() => {
+    const handleOnline = () => setOnline(true)
+    const handleOffline = () => setOnline(false)
+
+    window.addEventListener('online', handleOnline)
+    window.addEventListener('offline', handleOffline)
+
+    return () => {
+      window.removeEventListener('online', handleOnline)
+      window.removeEventListener('offline', handleOffline)
+    }
+  }, [])
+
+  return (
+    <>
+      <OfflineBanner online={online} />
+
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+
+        <Route
+          path="/offline"
+          element={<OfflinePage online={online} />}
+        />
+
+        <Route element={<ProtectedRoute />}>
+          <Route path="/stations" element={<Stations />} />
+          <Route path="/bikes" element={<Bikes />} />
+        </Route>
+
+        <Route element={<ProtectedRoute role="rider" />}>
+          <Route path="/unlock/:bikeId" element={<Unlock />} />
+          <Route path="/ride" element={<Ride />} />
+          <Route path="/history" element={<History />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/reports" element={<Reports />} />
+        </Route>
+
+        <Route element={<ProtectedRoute role="admin" />}>
+          <Route path="/admin/reports" element={<AdminReports />} />
+          <Route path="/admin/stations" element={<AdminStations />} />
+          <Route path="/admin/bikes" element={<AdminBikes />} />
+        </Route>
+
+        <Route
+          path="*"
+          element={<Navigate to="/stations" replace />}
+        />
+      </Routes>
+    </>
   )
 }
