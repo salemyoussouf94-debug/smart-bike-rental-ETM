@@ -4,16 +4,21 @@ Software Engineering — GIU Cairo
 
 - Milestone 2: Database Design and Implementation
 - Milestone 3: Backend API and Testing
+- Milestone 4: Frontend, PWA and Integration Testing
 
 ## Overview
 
-A smart bike rental backend built with Node.js, Express,
-and PostgreSQL.
+A full-stack smart bike rental application built with
+React, Vite, Node.js, Express, and PostgreSQL.
 
 The project includes database design, authentication,
 station and bike management, QR-based rental operations,
 device simulation, location updates, billing, wallets,
 problem reports, and administration statistics.
+
+The frontend provides Rider and Admin interfaces,
+interactive maps, responsive layouts, ride history,
+profile management, and Progressive Web App (PWA) support.
 
 Requirements are based on the final Milestone 1 backlog.
 Some business rules use documented demonstration assumptions.
@@ -456,3 +461,200 @@ The following need confirmation or further implementation:
 The final backlog contains Rider and Admin stories.
 The Milestone 2 brief also mentions Company-role coverage;
 that discrepancy still requires TA clarification.
+
+## Milestone 4 — Frontend and PWA Implementation
+
+### Frontend Technology
+
+- React and Vite
+- React Router and Axios
+- Leaflet and OpenStreetMap
+- QR code scanning and manual entry
+- Vite PWA Plugin
+- Service Worker and Web App Manifest
+- Responsive Rider and Admin interfaces
+
+### Implemented Features
+
+| Feature | Status |
+|---|---|
+| Rider registration and login | Implemented |
+| Role-based access protection | Implemented |
+| Interactive station map | Implemented |
+| Station and bike availability | Implemented |
+| QR-based bike unlocking | Implemented |
+| Active rental timer | Implemented |
+| Bike location tracking | Implemented |
+| Rental completion and billing | Implemented |
+| Ride history and wallet management | Implemented |
+| Demo wallet recharge | Implemented |
+| Outstanding charge payment | Implemented |
+| User profile management | Implemented |
+| Ride statistics | Implemented |
+| Problem reporting | Implemented |
+| Admin report management | Implemented |
+| Admin station management | Implemented |
+| Admin bike management | Implemented |
+| QR code generation and download | Implemented |
+| Responsive mobile layouts | Implemented |
+| PWA installation | Implemented |
+| Basic offline interface | Implemented |
+
+### Frontend Setup
+
+Keep PostgreSQL and the backend server running.
+
+From the repository root:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+For Windows PowerShell:
+
+```powershell
+npm.cmd run dev
+```
+
+- Frontend: http://localhost:5173
+- Backend: http://localhost:3001
+- Health check: http://localhost:3001/api/health
+
+Enable ENABLE_DEMO_TOP_UP=true in the backend environment
+when testing demonstration wallet recharge.
+
+### Production Build and Preview
+
+From the frontend directory:
+
+```powershell
+npm.cmd run build
+npm.cmd run preview
+```
+
+Production preview: http://localhost:4173
+
+The backend CORS configuration supports the default
+development and local production preview origins.
+
+### Progressive Web App
+
+The application includes:
+
+- Web App Manifest
+- Service Worker
+- 192px and 512px application icons
+- Maskable application icon
+- Standalone application display
+- Basic offline application shell
+- Server unavailability error handling
+
+PWA installation, login, navigation and offline interface
+loading were tested using Microsoft Edge.
+
+Live database operations require backend connectivity.
+Offline transaction synchronization is not implemented.
+
+### Final Integration Testing
+
+| Test category | Passed | Failed |
+|---|---:|---:|
+| Admin functionality | 24 | 0 |
+| Rider functionality | 23 | 0 |
+| Total manual checks | 47 | 0 |
+
+The reported manual checks covered authentication,
+navigation, permissions, rentals, billing, profiles,
+station management, bike management and problem reports.
+
+These checks are separate from the 61 successful
+Postman assertions recorded in Milestone 3.
+
+### Mobile Responsiveness Testing
+
+Mobile layout testing was performed using Microsoft Edge
+with an iPhone 16 simulated viewport of 393 x 852 pixels.
+
+| Interface | Result |
+|---|---|
+| Login | Passed |
+| Bike Stations | Passed |
+| Station map | Passed with occasional loading delays |
+| Bike unlocking | Passed |
+| Active ride | Passed |
+| Rental completion | Passed |
+| History and Billing | Reviewed successfully |
+| My Profile | Reviewed successfully |
+| Report a Problem | Passed |
+| Admin bike management | Reviewed successfully |
+| Admin station management | Reviewed successfully |
+| Admin report management | Reviewed successfully |
+
+The reviewed sections fitted the simulated mobile viewport.
+
+### Mobile Rental Verification
+
+| Verification | Result |
+|---|---|
+| Bike ID | 5 |
+| Rental ID | 18 |
+| Manual QR validation | Passed |
+| Rental creation | Passed |
+| Ride timer | Passed |
+| Bike location display | Passed |
+| Rental completion | Passed |
+| Rental charge | 4.00 EGP |
+| Payment status | Paid |
+| Initial wallet balance | 24.00 EGP |
+| Final wallet balance | 20.00 EGP |
+
+The wallet deduction matched the rental charge.
+
+Distance, estimated CO2 savings and calories remained
+zero because no new GPS movement was recorded during
+this rental.
+
+### Production Build Results
+
+| Verification | Result |
+|---|---|
+| Production compilation | Passed |
+| Build duration | 1.37 seconds |
+| JavaScript bundle | 893.50 kB |
+| Compressed JavaScript | 269.69 kB |
+| PWA version | 2.0.0 |
+| Service Worker generation | Passed |
+| PWA generation mode | generateSW |
+| Precached entries | 8 |
+| Precache size | 889.14 KiB |
+
+Generated files include:
+
+- dist/sw.js
+- Generated Workbox JavaScript file
+
+The build reported a non-blocking bundle-size warning.
+Code splitting remains a potential performance improvement.
+
+### Milestone 4 Limitations
+
+- External map tiles may take additional time to load.
+- Offline support is limited to the application interface.
+- Live database operations require backend connectivity.
+- Mobile testing used browser emulation.
+- Physical camera scanning requires further verification.
+- Physical bike-lock integration requires hardware testing.
+- Wallet recharge uses demonstration funds.
+- Earlier unresolved business requirements remain applicable.
+
+### Final Integration and Contributions
+
+The frontend and backend were integrated through Rider
+and Admin workflows, mobile layout checks, rental and
+billing verification, PWA installation and production
+compilation.
+
+Team contributions and reviews are recorded through
+GitHub commits and pull requests.
