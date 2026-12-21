@@ -12,21 +12,31 @@ export default function Profile() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [online, setOnline] = useState(navigator.onLine)
+  const [cached, setCached] = useState(false)
 
   useEffect(() => {
-    const controller = new AbortController()
+    let controller
 
     async function loadProfile() {
+      controller?.abort()
+      const request = new AbortController()
+      controller = request
+      setOnline(navigator.onLine)
+      setLoading(true)
+      setError('')
       try {
         const [profileResponse, statsResponse] = await Promise.all([
           api.get('/users/me', {
-            signal: controller.signal,
+            signal: request.signal,
           }),
           api.get('/users/me/stats', {
-            signal: controller.signal,
+            signal: request.signal,
           }),
         ])
 
+        if (request.signal.aborted) return
+        setCached(Boolean(profileResponse.fromCache || statsResponse.fromCache))
         const user = profileResponse.data.user
 
         setProfile(user)
@@ -34,28 +44,42 @@ export default function Profile() {
         setFullName(user.full_name || '')
         setPhoneNumber(user.phone_number || '')
       } catch (err) {
-        if (controller.signal.aborted) return
+        if (request.signal.aborted) return
 
+        setProfile(null)
+        setStats(null)
         setError(
           err.response?.data?.message ||
           'Could not load your profile.'
         )
       } finally {
-        if (!controller.signal.aborted) {
+        if (!request.signal.aborted) {
           setLoading(false)
         }
       }
     }
 
-    loadProfile()
+    function handleOffline() {
+      controller?.abort()
+      setOnline(false)
+      setCached(true)
+      setLoading(false)
+    }
 
-    return () => controller.abort()
+    loadProfile()
+    window.addEventListener('online', loadProfile)
+    window.addEventListener('offline', handleOffline)
+    return () => {
+      controller?.abort()
+      window.removeEventListener('online', loadProfile)
+      window.removeEventListener('offline', handleOffline)
+    }
   }, [])
 
   async function saveProfile(event) {
     event.preventDefault()
 
-    if (saving) return
+    if (saving || !navigator.onLine || cached || loading) return
 
     setError('')
     setMessage('')
@@ -176,6 +200,8 @@ export default function Profile() {
       <h1>My Profile</h1>
       <p>Manage your personal information and view your ride statistics.</p>
 
+      {(!online || cached) && <p role="status">Showing saved profile information when available. Editing requires a live connection.</p>}
+
       {loading && (
         <p role="status">Loading profile...</p>
       )}
@@ -237,7 +263,7 @@ export default function Profile() {
                 }
                 maxLength={100}
                 required
-                disabled={saving}
+                disabled={saving || !online || cached || loading}
                 style={inputStyle}
               />
 
@@ -253,7 +279,7 @@ export default function Profile() {
                   setPhoneNumber(event.target.value)
                 }
                 maxLength={30}
-                disabled={saving}
+                disabled={saving || !online || cached || loading}
                 style={inputStyle}
               />
 
@@ -264,14 +290,14 @@ export default function Profile() {
                   flexWrap: 'wrap',
                 }}
               >
-                <button type="submit" disabled={saving}>
+                <button type="submit" disabled={saving || !online || cached || loading}>
                   {saving ? 'Saving...' : 'Save Changes'}
                 </button>
 
                 <button
                   type="button"
                   onClick={resetForm}
-                  disabled={saving}
+                  disabled={saving || !online || cached || loading}
                 >
                   Reset
                 </button>
