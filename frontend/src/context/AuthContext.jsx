@@ -6,7 +6,7 @@ import {
   useState,
 } from 'react'
 import { jwtDecode } from 'jwt-decode'
-import api, { TOKEN_KEY } from '../api/client'
+import api, { TOKEN_KEY, clearOfflineCache } from '../api/client'
 
 const AuthContext = createContext(null)
 
@@ -41,6 +41,7 @@ export function AuthProvider({ children }) {
   )
 
   const logout = useCallback(() => {
+    clearOfflineCache()
     localStorage.removeItem(TOKEN_KEY)
     setUser(null)
   }, [])
@@ -57,6 +58,7 @@ export function AuthProvider({ children }) {
       throw new Error('The server returned an invalid session.')
     }
 
+    clearOfflineCache()
     localStorage.setItem(TOKEN_KEY, data.token)
     setUser(session)
     return session
