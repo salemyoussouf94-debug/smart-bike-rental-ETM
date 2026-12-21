@@ -8,37 +8,68 @@ export default function Bikes() {
   const [bikes, setBikes] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [online, setOnline] = useState(navigator.onLine)
+  const [cached, setCached] = useState(false)
+  const [cachedAt, setCachedAt] = useState(null)
+  const [refresh, setRefresh] = useState(0)
 
   useEffect(() => {
-    const controller = new AbortController()
+    let controller
 
     async function loadBikes() {
+      controller?.abort()
+      const request = new AbortController()
+      controller = request
+      setOnline(navigator.onLine)
+      setLoading(true)
+      setBikes([])
+      setCached(false)
+      setCachedAt(null)
+      setError('')
       try {
-        const { data } = await api.get('/bikes', {
+        const { data, fromCache, cachedAt } = await api.get('/bikes', {
           params: {
             status: 'available',
             ...(stationId ? { station_id: stationId } : {}),
           },
-          signal: controller.signal,
+          signal: request.signal,
         })
 
+        if (request.signal.aborted) return
         if (!Array.isArray(data.bikes)) {
           throw new Error('Invalid bikes response')
         }
 
         setBikes(data.bikes)
+        setCached(Boolean(fromCache))
+        setCachedAt(cachedAt ?? null)
         setError('')
       } catch {
-        if (controller.signal.aborted) return
+        if (request.signal.aborted) return
         setError('Could not load bikes. Check your connection and try again.')
       } finally {
-        if (!controller.signal.aborted) setLoading(false)
+        if (!request.signal.aborted) setLoading(false)
       }
     }
 
+    function handleOffline() {
+      controller?.abort()
+      setOnline(false)
+      setLoading(false)
+      setCached(true)
+    }
+
     loadBikes()
-    return () => controller.abort()
-  }, [stationId])
+    window.addEventListener('online', loadBikes)
+    window.addEventListener('offline', handleOffline)
+    return () => {
+      controller?.abort()
+      window.removeEventListener('online', loadBikes)
+      window.removeEventListener('offline', handleOffline)
+    }
+  }, [stationId, refresh])
+
+  const live = online && !loading && !cached && !error
 
   return (
     <main>
@@ -46,6 +77,16 @@ export default function Bikes() {
       <h1>Available bikes</h1>
 
       {stationId && <p>Showing bikes at station {stationId}.</p>}
+      <button type="button" disabled={loading} onClick={() => setRefresh(value => value + 1)}>
+        Refresh Bikes
+      </button>
+      {(!online || cached) && (
+        <p role="status">
+          Showing saved information when available. Availability may be outdated;
+          reconnect before unlocking a bike.
+          {cachedAt && ' Last updated: ' + new Date(cachedAt).toLocaleString()}
+        </p>
+      )}
       {loading && <p role="status">Loading bikes…</p>}
       {error && <p role="alert">{error}</p>}
 
@@ -68,9 +109,9 @@ export default function Bikes() {
             <h2>Bike {bike.bike_id}</h2>
             <p>Station: {bike.station_name || bike.station_id}</p>
             <p>Status: {bike.status}</p>
-            <Link to={`/unlock/${bike.bike_id}`}>
-  Unlock this bike
-</Link>
+            {live ? (
+              <Link to={`/unlock/${bike.bike_id}`}>Unlock this bike</Link>
+            ) : <p>Unlocking requires verified live availability.</p>}
           </article>
         ))}
       </section>

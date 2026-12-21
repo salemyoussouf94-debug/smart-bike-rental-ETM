@@ -32,7 +32,9 @@ function isCacheable(config) {
     /^\/stations(?:\/\d+)?(?:\/bikes)?$/.test(url) ||
     /^\/bikes(?:\/\d+)?$/.test(url) ||
     url === '/rentals/me' ||
-    url === '/rentals/history'
+    url === '/rentals/history' ||
+    url === '/users/me' ||
+    url === '/users/me/stats'
   )
 }
 

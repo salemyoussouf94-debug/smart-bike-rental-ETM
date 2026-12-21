@@ -43,7 +43,7 @@ export default function Stations() {
     setError('')
 
     try {
-      const { data } = await api.get('/stations', {
+      const { data, fromCache, cachedAt } = await api.get('/stations', {
         signal,
       })
 
@@ -53,11 +53,16 @@ export default function Stations() {
         throw new Error('Invalid stations response')
       }
 
-      const updatedAt = new Date().toISOString()
+      const updatedAt = new Date(cachedAt ?? Date.now()).toISOString()
 
       setStations(data.stations)
       setLastUpdated(updatedAt)
-      setCached(false)
+      setCached(Boolean(fromCache))
+
+      if (fromCache) {
+        setError('Live station data is unavailable. Showing previously saved information.')
+        return
+      }
 
       try {
         localStorage.setItem(
@@ -267,6 +272,13 @@ export default function Stations() {
                 style={navigationStyle}
               >
                 Manage Bikes
+              </Link>
+
+              <Link
+                to="/admin/stats"
+                style={navigationStyle}
+              >
+                Admin Statistics
               </Link>
             </>
           )}

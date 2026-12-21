@@ -58,6 +58,19 @@ export default defineConfig({
 
         cleanupOutdatedCaches: true,
 
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/,
+            handler: 'StaleWhileRevalidate',
+            method: 'GET',
+            options: {
+              cacheName: 'smartbike-map-tiles',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 100, maxAgeSeconds: 7 * 24 * 60 * 60 },
+            },
+          },
+        ],
+
         navigateFallback: 'index.html',
 
         navigateFallbackDenylist: [
