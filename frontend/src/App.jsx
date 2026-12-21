@@ -14,6 +14,46 @@ import Reports from './pages/Reports'
 import AdminReports from './pages/AdminReports'
 import AdminStations from './pages/AdminStations'
 import AdminBikes from './pages/AdminBikes'
+import AdminStats from './pages/AdminStats'
+
+function InstallAppButton() {
+  const [promptEvent, setPromptEvent] = useState(null)
+
+  useEffect(() => {
+    function handlePrompt(event) {
+      event.preventDefault()
+      setPromptEvent(event)
+    }
+    function handleInstalled() {
+      setPromptEvent(null)
+    }
+    window.addEventListener('beforeinstallprompt', handlePrompt)
+    window.addEventListener('appinstalled', handleInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handlePrompt)
+      window.removeEventListener('appinstalled', handleInstalled)
+    }
+  }, [])
+
+  if (!promptEvent) return null
+
+  async function install() {
+    const event = promptEvent
+    setPromptEvent(null)
+    try {
+      await event.prompt()
+      await event.userChoice
+    } catch {
+      // The browser may dismiss or invalidate the one-time prompt.
+    }
+  }
+
+  return (
+    <div style={{ padding: '12px 24px', textAlign: 'right' }}>
+      <button type="button" onClick={install}>Install App</button>
+    </div>
+  )
+}
 
 function OfflineBanner({ online }) {
   if (online) return null
@@ -137,6 +177,7 @@ export default function App() {
   return (
     <>
       <OfflineBanner online={online} />
+      <InstallAppButton />
 
       <Routes>
         <Route path="/login" element={<Login />} />
@@ -158,12 +199,14 @@ export default function App() {
           <Route path="/history" element={<History />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/reports" element={<Reports />} />
+          <Route path="/report" element={<Reports />} />
         </Route>
 
         <Route element={<ProtectedRoute role="admin" />}>
           <Route path="/admin/reports" element={<AdminReports />} />
           <Route path="/admin/stations" element={<AdminStations />} />
           <Route path="/admin/bikes" element={<AdminBikes />} />
+          <Route path="/admin/stats" element={<AdminStats />} />
         </Route>
 
         <Route
