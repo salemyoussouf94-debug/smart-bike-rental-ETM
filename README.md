@@ -495,6 +495,7 @@ that discrepancy still requires TA clarification.
 | Admin report management | Implemented |
 | Admin station management | Implemented |
 | Admin bike management | Implemented |
+| Admin statistics dashboard | Implemented; live verification pending |
 | QR code generation and download | Implemented |
 | Responsive mobile layouts | Implemented |
 | PWA installation | Implemented |
@@ -509,12 +510,14 @@ From the repository root:
 ```bash
 cd frontend
 npm install
+cp .env.example .env
 npm run dev
 ```
 
 For Windows PowerShell:
 
 ```powershell
+Copy-Item .env.example .env
 npm.cmd run dev
 ```
 
@@ -524,6 +527,29 @@ npm.cmd run dev
 
 Enable ENABLE_DEMO_TOP_UP=true in the backend environment
 when testing demonstration wallet recharge.
+
+### Frontend Page to User-Story Mapping
+
+| Page | User stories supported |
+|---|---|
+| /register | US-001, US-003, US-004 |
+| /login | US-002, US-030 |
+| /stations | US-005, US-007, US-008, US-009 |
+| /bikes | US-008, US-025 |
+| /unlock/:bikeId | US-010, US-011, US-013, US-025 |
+| /ride | US-012, US-014, US-016, US-017, US-018 |
+| /history | US-015, US-016, US-017, US-029 |
+| /profile | US-001, US-004, US-018, US-029 |
+| /report (also /reports) | US-020 |
+| /admin/stations | US-028 |
+| /admin/bikes | US-024, US-025, US-028 |
+| /admin/reports | US-021, US-024, US-028 |
+| /admin/stats | US-023, US-028, US-030 |
+| /offline.html | Offline PWA support (cross-cutting requirement) |
+
+These mappings describe implemented support, not completion of all
+acceptance criteria. Physical locking and payments are simulated,
+and estimated trip metrics do not implement a car-trip percentage comparison.
 
 ### Production Build and Preview
 
@@ -548,14 +574,29 @@ The application includes:
 - 192px and 512px application icons
 - Maskable application icon
 - Standalone application display
-- Basic offline application shell
+- Basic offline application shell and offline banner
+- Install App button when the browser exposes its install prompt (iOS uses Add to Home Screen)
+- Network-first GET data caching for stations, bikes, ride history and profile; session-scoped private cache with logout cleanup
+- Limited runtime caching for requested OpenStreetMap tiles (no prefetch)
 - Server unavailability error handling
 
 PWA installation, login, navigation and offline interface
 loading were tested using Microsoft Edge.
 
 Live database operations require backend connectivity.
-Offline transaction synchronization is not implemented.
+Offline transaction synchronization is not implemented. Wallet and admin
+statistics are not cached, and mutation requests are never cached.
+
+### Final PWA and Admin Statistics Smoke Checks
+
+After deploying the final frontend update, verify admin statistics and
+its refresh button; confirm rider access to /admin/stats redirects to
+/stations. On a previously loaded page, disconnect the network, confirm
+stale station/bike/profile/history data is labeled and controls requiring
+live data are disabled, then reconnect. Verify the install prompt on a
+supported browser, service worker and manifest in DevTools, and check
+that offline unlock is unavailable. These additional checks are pending
+live deployment verification; earlier test counts remain unchanged.
 
 ### Final Integration Testing
 
