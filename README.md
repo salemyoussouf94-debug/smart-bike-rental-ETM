@@ -645,10 +645,42 @@ Generated files include:
 
 The dedicated offline page was successfully tested using mobile browser emulation with network connectivity disabled. Online recovery was verified after restoring connectivity.
 
-Automatic navigation to the dedicated offline page and physical mobile testing require further verification.
+Automatic navigation to the dedicated offline page still requires further verification. A subsequent physical iPhone smoke test is recorded below.
 
 The build reported a non-blocking bundle-size warning.
 Code splitting remains a potential performance improvement.
+
+### Live HTTPS Deployment and Physical Mobile Check
+
+- **Live application:** https://smart-bike-rental-etm.vercel.app
+- **API health:** https://smart-bike-rental-etm.vercel.app/api/health
+- Hosting: Vercel Hobby (frontend and Express API).
+- Database: Neon PostgreSQL Free, connected to the production deployment.
+- [Deployment configuration and setup instructions](docs/vercel-deployment.md)
+
+The deployed database uses fictional demonstration records, not
+the local development database. Secrets and demo passwords are
+configured outside GitHub.
+
+Manual deployment verification on 21 December 2026:
+
+| Verification | Result |
+|---|---|
+| Vercel production deployment | Ready |
+| HTTPS API health endpoint | Passed |
+| Admin and rider login | Passed |
+| Live station data and map | Passed |
+| Rider history, profile, reports and demo recharge checks | Reported passed |
+| Physical iPhone rider login | Reported passed |
+| Offline station behavior on physical iPhone | Reported passed |
+| Return to online live data after reconnection | Reported passed |
+
+Deployment status, health response and desktop login results were
+shown in screenshots. Additional rider and physical phone results
+were reported by the tester. Full device-specific camera, automatic
+offline-page navigation and hardware-lock testing remain outstanding.
+This deployment is a university demonstration, not a real-money
+payment or production hardware service.
 
 ### Milestone 4 Limitations
 
@@ -658,7 +690,7 @@ Code splitting remains a potential performance improvement.
 - Starting and completing rentals requires an active backend connection.
 - Wallet payments and demo recharge require backend connectivity.
 - Offline ride history is limited to previously cached data when available.
-- Mobile testing used browser emulation.
+- The comprehensive mobile layout checks used browser emulation; a subsequent physical iPhone smoke test covered login, offline station behavior and connectivity recovery.
 - Physical camera scanning requires further verification.
 - Physical bike-lock integration requires hardware testing.
 - Wallet recharge uses demonstration funds.
