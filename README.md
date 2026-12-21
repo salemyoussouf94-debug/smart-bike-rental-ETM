@@ -495,7 +495,7 @@ that discrepancy still requires TA clarification.
 | Admin report management | Implemented |
 | Admin station management | Implemented |
 | Admin bike management | Implemented |
-| Admin statistics dashboard | Implemented; live verification pending |
+| Admin statistics dashboard | Implemented; live data and access restriction verified |
 | QR code generation and download | Implemented |
 | Responsive mobile layouts | Implemented |
 | PWA installation | Implemented |
@@ -589,14 +589,26 @@ statistics are not cached, and mutation requests are never cached.
 
 ### Final PWA and Admin Statistics Smoke Checks
 
-After deploying the final frontend update, verify admin statistics and
-its refresh button; confirm rider access to /admin/stats redirects to
-/stations. On a previously loaded page, disconnect the network, confirm
-stale station/bike/profile/history data is labeled and controls requiring
-live data are disabled, then reconnect. Verify the install prompt on a
-supported browser, service worker and manifest in DevTools, and check
-that offline unlock is unavailable. These additional checks are pending
-live deployment verification; earlier test counts remain unchanged.
+Final production update verified on 21 December 2026:
+
+| Check | Result |
+|---|---|
+| Vercel build and production deployment after PR #38 | Passed |
+| Admin statistics page loads live database totals | Passed (screenshot) |
+| Install App button visible in Chrome | Passed (screenshot) |
+| Rider opening /admin/stats redirects to /stations | Reported passed |
+
+The screenshot showed two registered riders, three stations, three bikes,
+two available bikes and one bike in maintenance. The values reflect the
+demonstration database at the time of the check.
+
+The earlier mobile/offline checks remain documented below. Repeat testing
+of the new profile/bike caching, refresh action, installation prompt action,
+and offline unlock with the final build is still recommended. Earlier
+47-check manual and 61-assertion Postman results remain unchanged.
+
+Copilot evidence: [PWA manifest setup screenshot](docs/copilot/pwa-manifest-setup.png)
+and [Copilot-assisted frontend initialization commit](https://github.com/salemyoussouf94-debug/smart-bike-rental-ETM/commit/7d6b567493862f44ca2bce47fe381fd5381cb324).
 
 ### Final Integration Testing
 
