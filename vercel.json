@@ -1,0 +1,39 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npm ci --prefix frontend --include=dev && VITE_API_URL=/api npm --prefix frontend run build && node scripts/init-vercel-db.js",
+  "outputDirectory": "frontend/dist",
+  "regions": [
+    "fra1"
+  ],
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/:page(login|register|stations|bikes|ride|history|profile|reports|offline)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/unlock/:bikeId",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/:page",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ]
+}
